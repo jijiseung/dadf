@@ -7,21 +7,23 @@
   <style>
     :root {
       --primary: #ff6b00;
-      --primary-dark: #d95700;
-      --primary-light: #fff3e8;
-      --primary-border: #ffd2b3;
-      --bg: #f8f9fb;
+      --primary-dark: #e05600;
+      --primary-light: #fff5ed;
+      --primary-border: #ffd8bd;
+      --bg: #f3f5f8;
       --card: #ffffff;
-      --text: #1f2937;
+      --text: #111827;
       --muted: #6b7280;
-      --border: #e5e7eb;
+      --border: #e6e9ef;
       --danger: #dc2626;
       --danger-bg: #fef2f2;
       --danger-border: #fecaca;
       --success: #15803d;
       --success-bg: #dcfce7;
-      --warn-bg: #fef3c7;
+      --warn-bg: #fffbeb;
       --warn-text: #92400e;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.06);
     }
 
     * {
@@ -34,9 +36,10 @@
       padding: 0;
       background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
       font-size: 15px;
-      line-height: 1.45;
+      line-height: 1.5;
+      letter-spacing: -0.015em;
       overflow-x: hidden;
     }
 
@@ -47,14 +50,16 @@
       background: var(--bg);
       display: flex;
       flex-direction: column;
-      padding-bottom: 24px;
+      padding-bottom: 32px;
     }
 
-    /* 상단 헤더 */
+    /* 상단 헤더 (글래스 효과) */
     .top-header {
-      background: #ffffff;
-      border-bottom: 1px solid var(--border);
-      padding: 12px 14px 10px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(229, 231, 235, 0.8);
+      padding: 13px 16px;
       position: sticky;
       top: 0;
       z-index: 20;
@@ -70,107 +75,88 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-weight: 800;
+      gap: 7px;
+      font-weight: 900;
       font-size: 18px;
+      letter-spacing: -0.03em;
+      color: var(--text);
+    }
+
+    .brand-accent {
       color: var(--primary);
     }
 
     .today-pill {
       font-size: 12px;
-      font-weight: 600;
-      background: var(--primary-light);
-      color: var(--primary-dark);
-      border: 1px solid var(--primary-border);
-      padding: 4px 8px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-
-    /* 테스트용 버튼 바 (항시 노출) */
-    .test-bar {
-      display: flex;
-      gap: 6px;
-      margin-top: 8px;
-    }
-
-    .test-btn {
-      flex: 1;
-      padding: 8px 6px;
-      font-size: 12px;
       font-weight: 700;
-      border-radius: 8px;
-      border: 1px solid var(--border);
       background: #f3f4f6;
       color: #374151;
-      cursor: pointer;
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
 
-    .test-btn:active {
-      background: #e5e7eb;
-    }
-
-    .test-btn.reset {
-      color: var(--danger);
-      background: var(--danger-bg);
-      border-color: var(--danger-border);
-    }
-
-    /* 단계 네비게이션 */
+    /* 세그먼트 단계 네비게이션 */
     .step-nav {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 4px;
-      padding: 10px 12px 4px;
+      margin: 12px 14px 4px;
+      padding: 4px;
+      background: #e5e8ee;
+      border-radius: 14px;
     }
 
     .step-tab {
-      padding: 8px 2px;
+      padding: 9px 2px;
       border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #ffffff;
-      color: var(--muted);
-      font-size: 11px;
+      border: none;
+      background: transparent;
+      color: #64748b;
+      font-size: 11.5px;
       font-weight: 700;
       text-align: center;
       cursor: pointer;
+      transition: all 0.16s ease;
     }
 
     .step-tab.active {
-      background: var(--primary);
-      color: #ffffff;
-      border-color: var(--primary);
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
     }
 
     .step-tab:disabled {
-      opacity: 0.45;
+      opacity: 0.4;
       cursor: not-allowed;
     }
 
     /* 본문 */
     .main-content {
-      padding: 10px 12px;
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
     }
 
     .card {
       background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      border: 1px solid rgba(226, 232, 240, 0.85);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
     }
 
     .card-title {
-      font-size: 16px;
+      font-size: 15.5px;
       font-weight: 800;
-      margin: 0 0 10px;
+      margin: 0 0 12px;
+      color: var(--text);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 8px;
     }
 
     .sub-desc {
@@ -183,34 +169,51 @@
     .field-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      gap: 10px;
     }
 
     .field-group {
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      margin-bottom: 10px;
+      gap: 5px;
+      margin-bottom: 12px;
     }
 
     .field-label {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
-      color: #374151;
+      color: #4b5563;
     }
 
     input[type="date"],
+    input[type="time"],
     input[type="text"],
     input[type="number"],
     select {
       width: 100%;
-      padding: 10px 8px;
-      border: 1px solid #d1d5db;
-      border-radius: 10px;
+      padding: 10px 10px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
       font-size: 14px;
-      background: #ffffff;
+      font-weight: 600;
+      background: #f9fafb;
       color: var(--text);
       min-width: 0;
+      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      background: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(255, 107, 0, 0.14);
+    }
+
+    .time-text-input {
+      text-align: center;
+      font-weight: 800 !important;
+      letter-spacing: 0.02em;
     }
 
     .duration-input-row {
@@ -221,74 +224,57 @@
 
     .duration-input-row input[type="number"] {
       flex: 1;
-      font-weight: 700;
+      font-weight: 800;
     }
 
     .duration-unit {
       font-size: 14px;
       font-weight: 700;
-      color: #374151;
+      color: #4b5563;
       white-space: nowrap;
-    }
-
-    input:focus, select:focus {
-      outline: 2px solid var(--primary);
-      border-color: var(--primary);
-    }
-
-    .duration-group {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-    }
-
-    .choice-btn {
-      padding: 10px 6px;
-      border-radius: 10px;
-      border: 1px solid #d1d5db;
-      background: #ffffff;
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--text);
-      cursor: pointer;
-    }
-
-    .choice-btn.active {
-      background: var(--primary-light);
-      border-color: var(--primary);
-      color: var(--primary-dark);
     }
 
     /* 팀원 입력 카드 */
     .member-block {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
-      background: #fafafa;
+      border: 1px solid #edf0f5;
+      border-radius: 14px;
+      padding: 12px;
+      background: #f8fafc;
       margin-bottom: 10px;
+    }
+
+    .member-block:last-child {
+      margin-bottom: 0;
     }
 
     .member-header {
       display: flex;
       align-items: center;
-      gap: 6px;
-      margin-bottom: 8px;
+      gap: 8px;
+      margin-bottom: 10px;
     }
 
     .member-header input[type="text"] {
       flex: 1;
-      font-weight: 700;
+      background: #ffffff;
+      font-weight: 800;
     }
 
     .small-btn {
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
+      padding: 7px 11px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
       background: #ffffff;
+      color: #374151;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
+      transition: background 0.14s ease, transform 0.1s ease;
+    }
+
+    .small-btn:active {
+      transform: scale(0.97);
     }
 
     .small-btn.danger {
@@ -301,90 +287,163 @@
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
 
     .unavail-chip {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      background: #ffffff;
-      border: 1px solid #d1d5db;
+      gap: 5px;
+      background: #fff7ed;
+      color: #c2410c;
+      border: 1px solid #fed7aa;
       border-radius: 999px;
-      padding: 4px 8px;
-      font-size: 12px;
-      font-weight: 600;
+      padding: 5px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
     }
 
     .chip-del {
       border: none;
       background: none;
-      color: var(--danger);
-      font-weight: 800;
+      color: #ea580c;
+      font-weight: 900;
       cursor: pointer;
       padding: 0 2px;
-      font-size: 13px;
+      font-size: 14px;
+      line-height: 1;
     }
 
-    .add-unavail-row {
+    .add-time-box {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      background: #ffffff;
+      border: 1px solid #edf0f5;
+      border-radius: 12px;
+      padding: 9px;
+    }
+
+    .add-time-inputs {
       display: grid;
-      grid-template-columns: 54px 1fr 14px 1fr 54px;
+      grid-template-columns: 1fr 16px 1fr;
       gap: 4px;
       align-items: center;
     }
 
-    .add-unavail-row select {
-      padding: 8px 4px;
-      font-size: 12px;
+    .time-pair-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      background: #f9fafb;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 6px 4px;
+      transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .time-pair-box:focus-within {
+      background: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(255, 107, 0, 0.14);
+    }
+
+    .time-part {
+      width: 34px !important;
+      padding: 2px 0 !important;
+      border: none !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      text-align: center;
+      font-size: 15px !important;
+      font-weight: 800 !important;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .time-colon {
+      font-size: 15px;
+      font-weight: 900;
+      color: #64748b;
+      user-select: none;
+      line-height: 1;
+    }
+
+    .add-time-actions {
+      display: grid;
+      grid-template-columns: 88px 1fr;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .add-time-actions select {
+      padding: 8px 6px;
+      font-size: 13px;
       text-align: center;
     }
 
     .tilde-sep {
       text-align: center;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+      color: #9ca3af;
     }
 
     /* 큰 터치 버튼 */
     .primary-btn {
       width: 100%;
-      padding: 14px 12px;
-      border-radius: 12px;
+      padding: 14px 14px;
+      border-radius: 14px;
       border: none;
-      background: var(--primary);
+      background: linear-gradient(135deg, #ff7a18 0%, #ff5500 100%);
       color: #ffffff;
-      font-size: 16px;
+      font-size: 15.5px;
       font-weight: 800;
       cursor: pointer;
+      box-shadow: 0 6px 16px rgba(255, 98, 0, 0.24);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
     }
 
     .primary-btn:active {
-      background: var(--primary-dark);
+      transform: scale(0.985);
+      box-shadow: 0 3px 10px rgba(255, 98, 0, 0.2);
     }
 
     .secondary-btn {
       width: 100%;
       padding: 13px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--primary);
+      border-radius: 14px;
+      border: 1.5px solid #ffd8bd;
       background: #ffffff;
       color: var(--primary-dark);
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 800;
       cursor: pointer;
+      transition: background 0.12s ease, transform 0.12s ease;
+    }
+
+    .secondary-btn:active {
+      background: var(--primary-light);
+      transform: scale(0.985);
     }
 
     .danger-btn {
       width: 100%;
       padding: 13px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--danger-border);
+      border-radius: 14px;
+      border: 1.5px solid var(--danger-border);
       background: var(--danger-bg);
       color: var(--danger);
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 800;
       cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .danger-btn:active {
+      transform: scale(0.985);
     }
 
     .btn-row {
@@ -399,7 +458,7 @@
     /* 배지 및 알림 */
     .badge {
       display: inline-block;
-      padding: 3px 8px;
+      padding: 4px 9px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 800;
@@ -407,7 +466,7 @@
     }
 
     .badge-orange {
-      background: var(--primary);
+      background: linear-gradient(135deg, #ff7a18, #ff5500);
       color: #ffffff;
     }
 
@@ -418,8 +477,8 @@
     }
 
     .badge-warn {
-      background: var(--warn-bg);
-      color: var(--warn-text);
+      background: #fef3c7;
+      color: #92400e;
     }
 
     .badge-green {
@@ -434,10 +493,11 @@
     }
 
     .alert-box {
-      border-radius: 12px;
-      padding: 12px;
-      font-size: 13px;
+      border-radius: 16px;
+      padding: 14px;
+      font-size: 13.5px;
       font-weight: 700;
+      box-shadow: var(--shadow-sm);
     }
 
     .alert-danger {
@@ -447,8 +507,8 @@
     }
 
     .alert-confirmed {
-      background: #fff7ed;
-      border: 2px solid var(--primary);
+      background: linear-gradient(135deg, #fff8f2 0%, #ffedd5 100%);
+      border: 1.5px solid var(--primary);
       color: var(--text);
     }
 
@@ -456,34 +516,41 @@
     .voter-grid {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 7px;
     }
 
     .voter-btn {
-      padding: 9px 12px;
-      border-radius: 10px;
-      border: 1px solid #d1d5db;
+      padding: 9px 13px;
+      border-radius: 999px;
+      border: 1.5px solid #e2e8f0;
       background: #ffffff;
+      color: #374151;
       font-size: 13px;
       font-weight: 700;
       cursor: pointer;
+      transition: all 0.14s ease;
     }
 
     .voter-btn.active {
-      background: var(--primary);
-      border-color: var(--primary);
+      background: linear-gradient(135deg, #ff7a18, #ff5500);
+      border-color: transparent;
       color: #ffffff;
+      box-shadow: 0 3px 10px rgba(255, 107, 0, 0.25);
     }
 
     .day-section {
-      margin-bottom: 12px;
+      margin-bottom: 14px;
+    }
+
+    .day-section:last-child {
+      margin-bottom: 0;
     }
 
     .day-title {
       font-size: 13px;
       font-weight: 800;
-      color: #374151;
-      margin-bottom: 6px;
+      color: #475569;
+      margin-bottom: 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -492,25 +559,32 @@
     .slot-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 9px;
     }
 
     .slot-card {
       width: 100%;
       text-align: left;
-      padding: 12px 14px;
-      border-radius: 12px;
-      border: 1.5px solid #fed7aa;
+      padding: 14px 15px;
+      border-radius: 14px;
+      border: 1.5px solid #edf0f5;
       background: #ffffff;
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+      transition: all 0.15s ease;
+    }
+
+    .slot-card:active {
+      transform: scale(0.99);
     }
 
     .slot-card.voted-by-me {
       background: #fff7ed;
       border-color: var(--primary);
+      box-shadow: 0 3px 12px rgba(255, 107, 0, 0.12);
     }
 
     .slot-card.full-match {
@@ -519,21 +593,28 @@
     }
 
     .slot-card.confirmed-slot {
-      background: #ff6b00;
-      border-color: var(--primary-dark);
+      background: linear-gradient(135deg, #ff7a18 0%, #ff5500 100%);
+      border-color: transparent;
       color: #ffffff;
+      box-shadow: 0 6px 16px rgba(255, 98, 0, 0.26);
     }
 
     .add-time-btn {
-      padding: 8px 6px;
-      border-radius: 8px;
-      border: 1px solid var(--primary);
+      padding: 9px 10px;
+      border-radius: 11px;
+      border: none;
       background: var(--primary-light);
       color: var(--primary-dark);
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
+      transition: background 0.14s ease, transform 0.1s ease;
+    }
+
+    .add-time-btn:active {
+      background: #ffedd5;
+      transform: scale(0.98);
     }
 
     .slot-card.confirmed-slot .slot-meta,
@@ -542,9 +623,9 @@
     }
 
     .slot-card.past-slot {
-      opacity: 0.6;
+      opacity: 0.55;
       background: #f3f4f6;
-      border-color: #d1d5db;
+      border-color: #e5e7eb;
     }
 
     .slot-top {
@@ -556,8 +637,10 @@
     }
 
     .slot-time {
-      font-size: 16px;
+      font-size: 16.5px;
       font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
     }
 
     .slot-meta {
@@ -572,21 +655,25 @@
 
     .voter-names {
       font-size: 12px;
-      color: #4b5563;
+      color: #64748b;
     }
 
     /* 3번 화면: Top 3 및 참여율 막대 */
     .rank-card {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
+      border: 1px solid #edf0f5;
+      border-radius: 14px;
+      padding: 14px;
       margin-bottom: 10px;
-      background: #ffffff;
+      background: #f9fafb;
+    }
+
+    .rank-card:last-child {
+      margin-bottom: 0;
     }
 
     .rank-card.top-full {
-      background: #ffedd5;
-      border: 2px solid var(--primary);
+      background: linear-gradient(135deg, #fff8f2 0%, #ffedd5 100%);
+      border: 1.5px solid var(--primary);
     }
 
     .rank-header {
@@ -601,10 +688,11 @@
     .rank-title {
       font-size: 15px;
       font-weight: 800;
+      font-variant-numeric: tabular-nums;
     }
 
     .progress-wrap {
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
 
     .progress-label {
@@ -612,12 +700,12 @@
       justify-content: space-between;
       font-size: 13px;
       font-weight: 700;
-      margin-bottom: 4px;
+      margin-bottom: 6px;
     }
 
     .progress-bar-bg {
       width: 100%;
-      height: 12px;
+      height: 10px;
       background: #e5e7eb;
       border-radius: 999px;
       overflow: hidden;
@@ -625,9 +713,9 @@
 
     .progress-bar-fill {
       height: 100%;
-      background: var(--primary);
+      background: linear-gradient(90deg, #ff8a00, #ff5500);
       border-radius: 999px;
-      transition: width 0.2s ease;
+      transition: width 0.25s ease;
     }
 
     .member-status-list {
@@ -640,9 +728,10 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 10px;
-      background: #f9fafb;
-      border-radius: 10px;
+      padding: 9px 12px;
+      background: #f8fafc;
+      border: 1px solid #edf0f5;
+      border-radius: 11px;
       font-size: 13px;
       font-weight: 700;
     }
@@ -651,7 +740,8 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.45);
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(4px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -663,9 +753,9 @@
       width: 100%;
       max-width: 360px;
       background: #ffffff;
-      border-radius: 16px;
-      padding: 16px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);
     }
 
     .hidden {
@@ -676,18 +766,19 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 6px;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
 
     .filter-btn {
       padding: 8px 4px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #f9fafb;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
       color: var(--muted);
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
+      transition: all 0.14s ease;
     }
 
     .filter-btn.active {
@@ -698,17 +789,17 @@
 
     .toast-msg {
       position: fixed;
-      bottom: 20px;
+      bottom: 22px;
       left: 50%;
       transform: translateX(-50%);
-      background: #1f2937;
+      background: rgba(17, 24, 39, 0.92);
       color: #ffffff;
-      padding: 10px 16px;
+      padding: 11px 18px;
       border-radius: 999px;
       font-size: 13px;
       font-weight: 700;
       z-index: 100;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
       white-space: nowrap;
     }
   </style>
@@ -718,7 +809,7 @@
     <!-- 상단 헤더 -->
     <header class="top-header">
       <div class="header-row">
-        <div class="brand" style="font-size:17px; white-space:nowrap;">⏰ 타임 핏</div>
+        <div class="brand">⏰ <span>타임 <span class="brand-accent">핏</span></span></div>
         <div class="today-pill" id="todayBadge">오늘: -</div>
       </div>
     </header>
@@ -790,11 +881,54 @@
         return `${Number(m)}/${Number(d)}(${getDayKo(dateStr)})`;
       }
 
-      function formatHour(h) {
-        return `${String(h).padStart(2, "0")}:00`;
+      function formatMin(totalMin) {
+        const clamped = Math.max(0, Math.min(1440, Math.round(Number(totalMin) || 0)));
+        const h = Math.floor(clamped / 60);
+        const m = clamped % 60;
+        return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
       }
 
-      // 설계서 ⑧ 테스트 값 기반 초기 상태 생성
+      function formatDurationKo(mins) {
+        const total = Math.max(0, Math.round(mins));
+        const h = Math.floor(total / 60);
+        const m = total % 60;
+        if (h > 0 && m > 0) return `${h}시간 ${m}분`;
+        if (h > 0) return `${h}시간`;
+        return `${m}분`;
+      }
+
+      function parseTimeToMin(timeStr, isEnd, startMinVal) {
+        if (!timeStr) return null;
+        const cleaned = String(timeStr).trim();
+        let h = null;
+        let m = 0;
+        if (/^\d{1,2}:\d{2}$/.test(cleaned)) {
+          const [hStr, mStr] = cleaned.split(":");
+          h = Number(hStr);
+          m = Number(mStr);
+        } else if (/^\d{4}$/.test(cleaned)) {
+          h = Number(cleaned.slice(0, 2));
+          m = Number(cleaned.slice(2, 4));
+        } else if (/^\d{3}$/.test(cleaned)) {
+          h = Number(cleaned.slice(0, 1));
+          m = Number(cleaned.slice(1, 3));
+        } else if (/^\d{1,2}$/.test(cleaned)) {
+          h = Number(cleaned);
+          m = 0;
+        } else {
+          return null;
+        }
+        if (Number.isNaN(h) || Number.isNaN(m) || h < 0 || h > 24 || m < 0 || m > 59) return null;
+        if (h === 24 && m > 0) return null;
+        const mins = h * 60 + m;
+        // 종료 시각에 00:00을 입력하면 자정(24:00 = 1440분)으로 처리
+        if (isEnd && mins === 0 && typeof startMinVal === "number" && startMinVal > 0) {
+          return 1440;
+        }
+        return mins;
+      }
+
+      // 설계서 ⑧ 테스트 값 기반 초기 상태 생성 (분 단위 저장: 0~1440)
       function createInitialState() {
         const today = getRealTodayStr();
         return {
@@ -810,36 +944,36 @@
               id: "m1",
               name: "이준호",
               available: [
-                { day: "화", start: 15, end: 18 },
-                { day: "목", start: 18, end: 21 },
-                { day: "토", start: 13, end: 16 }
+                { day: "화", startMin: 15 * 60, endMin: 18 * 60 },
+                { day: "목", startMin: 18 * 60, endMin: 21 * 60 },
+                { day: "토", startMin: 13 * 60, endMin: 16 * 60 }
               ]
             },
             {
               id: "m2",
               name: "김민지",
               available: [
-                { day: "화", start: 14, end: 17 },
-                { day: "목", start: 18, end: 20 },
-                { day: "일", start: 14, end: 17 }
+                { day: "화", startMin: 14 * 60, endMin: 17 * 60 },
+                { day: "목", startMin: 18 * 60, endMin: 20 * 60 },
+                { day: "일", startMin: 14 * 60, endMin: 17 * 60 }
               ]
             },
             {
               id: "m3",
               name: "박서준",
               available: [
-                { day: "화", start: 15, end: 19 },
-                { day: "목", start: 17, end: 20 },
-                { day: "금", start: 18, end: 21 }
+                { day: "화", startMin: 15 * 60, endMin: 19 * 60 },
+                { day: "목", startMin: 17 * 60, endMin: 20 * 60 },
+                { day: "금", startMin: 18 * 60, endMin: 21 * 60 }
               ]
             },
             {
               id: "m4",
               name: "최유진",
               available: [
-                { day: "화", start: 15, end: 17 },
-                { day: "목", start: 18, end: 21 },
-                { day: "토", start: 14, end: 18 }
+                { day: "화", startMin: 15 * 60, endMin: 17 * 60 },
+                { day: "목", startMin: 18 * 60, endMin: 21 * 60 },
+                { day: "토", startMin: 14 * 60, endMin: 18 * 60 }
               ]
             }
           ],
@@ -860,6 +994,27 @@
             parsed.members.some((m) => !Array.isArray(m.available))
           ) {
             return createInitialState();
+          }
+          // 기존 시간(hour) 단위 저장 데이터를 분(min) 단위로 자동 변환
+          parsed.members.forEach((m) => {
+            m.available = m.available.map((a) => {
+              if (typeof a.startMin === "number" && typeof a.endMin === "number") {
+                return a;
+              }
+              return {
+                day: a.day,
+                startMin: Number(a.start) * 60,
+                endMin: Number(a.end) * 60
+              };
+            });
+          });
+          if (Array.isArray(parsed.slots)) {
+            parsed.slots.forEach((s) => {
+              if (typeof s.startMin !== "number" || typeof s.endMin !== "number") {
+                s.startMin = Number(s.startHour) * 60;
+                s.endMin = Number(s.endHour) * 60;
+              }
+            });
           }
           parsed.appToday = getRealTodayStr();
           if (!parsed.startDate || diffDays(parsed.appToday, parsed.startDate) < 0) {
@@ -882,7 +1037,7 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       }
 
-      // 2번 칸: 초안 생성 알고리즘 (가능한 시간 기준 겹치는 시간대 탐색 + 판단 규칙 4)
+      // 2번 칸: 초안 생성 알고리즘 (분 단위 정밀 교집합 탐색 + 판단 규칙 4)
       function generateDraftSlots(overrideStart, overrideEnd, overrideMinDuration) {
         const useStart = overrideStart || state.startDate;
         const useEnd = overrideEnd || state.endDate;
@@ -898,35 +1053,51 @@
           const dateStr = addDaysStr(useStart, offset);
           const dayKo = getDayKo(dateStr);
 
-          // 00:00 ~ 23:00 각 1시간 슬롯별 가능한 팀원 목록 계산
-          const hourInfo = HOURS.map((h) => {
-            const matched = state.members.filter((m) =>
-              (m.available || []).some(
-                (a) => a.day === dayKo && h >= Number(a.start) && h < Number(a.end)
-              )
-            );
-            return { hour: h, count: matched.length, names: matched.map((m) => m.name) };
+          // 해당 요일에 등록된 모든 경계 시각(분) 수집
+          const ptsSet = new Set();
+          state.members.forEach((m) => {
+            (m.available || []).forEach((a) => {
+              if (a.day === dayKo && a.endMin > a.startMin) {
+                ptsSet.add(a.startMin);
+                ptsSet.add(a.endMin);
+              }
+            });
           });
+          const pts = Array.from(ptsSet).sort((x, y) => x - y);
+          if (pts.length < 2) continue;
 
-          // 1차: 전원(100%)이 동시에 맞는 연속 블록 추출
+          // 구간별 가능한 팀원 목록 계산
+          const segs = [];
+          for (let i = 0; i < pts.length - 1; i++) {
+            const s = pts[i];
+            const e = pts[i + 1];
+            if (e <= s) continue;
+            const matched = state.members.filter((m) =>
+              (m.available || []).some((a) => a.day === dayKo && a.startMin <= s && a.endMin >= e)
+            );
+            segs.push({ start: s, end: e, count: matched.length, names: matched.map((m) => m.name) });
+          }
+
+          // 1차: 전원(100%)이 동시에 맞는 연속 구간 추출
           let runStart = null;
-          for (let i = 0; i <= hourInfo.length; i++) {
-            const cur = hourInfo[i];
-            if (cur && cur.count === totalMembers) {
-              if (runStart === null) runStart = cur.hour;
-            } else if (runStart !== null) {
-              const endHour = cur ? cur.hour : 24;
-              if ((endHour - runStart) * 60 >= minMinutes) {
+          let runEnd = null;
+          for (let i = 0; i <= segs.length; i++) {
+            const cur = segs[i];
+            if (cur && cur.count === totalMembers && (runEnd === null || cur.start === runEnd)) {
+              if (runStart === null) runStart = cur.start;
+              runEnd = cur.end;
+            } else {
+              if (runStart !== null && runEnd - runStart >= minMinutes) {
                 const votes = {};
                 state.members.forEach((m) => {
                   votes[m.id] = "미응답";
                 });
                 fullMatches.push({
-                  id: `${dateStr}_${runStart}_${endHour}_full`,
+                  id: `${dateStr}_${runStart}_${runEnd}_full`,
                   date: dateStr,
                   dayKo: dayKo,
-                  startHour: runStart,
-                  endHour: endHour,
+                  startMin: runStart,
+                  endMin: runEnd,
                   votes: votes,
                   status: "후보",
                   isFallback: false,
@@ -934,47 +1105,61 @@
                   matchedNames: state.members.map((m) => m.name)
                 });
               }
-              runStart = null;
+              if (cur && cur.count === totalMembers) {
+                runStart = cur.start;
+                runEnd = cur.end;
+              } else {
+                runStart = null;
+                runEnd = null;
+              }
             }
           }
 
-          // 2차: 전원 맞는 시간이 없을 때를 대비해 2명 이상 겹치는 연속 블록 추출
+          // 2차: 전원 맞는 시간이 없을 때를 대비해 2명 이상 겹치는 연속 구간 추출
           if (totalMembers >= 2) {
-            const usedHours = new Set();
+            const usedSegIdx = new Set();
             for (let target = totalMembers - 1; target >= 2; target--) {
-              let pStart = null;
-              for (let i = 0; i <= hourInfo.length; i++) {
-                const cur = hourInfo[i];
-                if (cur && !usedHours.has(cur.hour) && cur.count >= target) {
-                  if (pStart === null) pStart = cur.hour;
-                } else if (pStart !== null) {
-                  const endHour = cur ? cur.hour : 24;
-                  if ((endHour - pStart) * 60 >= minMinutes) {
-                    const slice = hourInfo.filter((x) => x.hour >= pStart && x.hour < endHour);
-                    const minCnt = Math.min(...slice.map((x) => x.count));
-                    const commonNames = state.members
-                      .filter((m) => slice.every((x) => x.names.includes(m.name)))
-                      .map((m) => m.name);
-
-                    for (let hh = pStart; hh < endHour; hh++) usedHours.add(hh);
-                    const votes = {};
-                    state.members.forEach((m) => {
-                      votes[m.id] = "미응답";
-                    });
-                    partialMatches.push({
-                      id: `${dateStr}_${pStart}_${endHour}_part`,
-                      date: dateStr,
-                      dayKo: dayKo,
-                      startHour: pStart,
-                      endHour: endHour,
-                      votes: votes,
-                      status: "후보",
-                      isFallback: true,
-                      possibleMembersCount: commonNames.length || minCnt,
-                      matchedNames: commonNames.length > 0 ? commonNames : slice[0].names
-                    });
+              let pIndices = [];
+              for (let i = 0; i <= segs.length; i++) {
+                const cur = segs[i];
+                const prevEnd = pIndices.length > 0 ? segs[pIndices[pIndices.length - 1]].end : null;
+                const canExtend = cur && !usedSegIdx.has(i) && cur.count >= target && (prevEnd === null || cur.start === prevEnd);
+                if (canExtend) {
+                  pIndices.push(i);
+                } else {
+                  if (pIndices.length > 0) {
+                    const pStart = segs[pIndices[0]].start;
+                    const pEnd = segs[pIndices[pIndices.length - 1]].end;
+                    if (pEnd - pStart >= minMinutes) {
+                      const slice = pIndices.map((idx) => segs[idx]);
+                      const minCnt = Math.min(...slice.map((x) => x.count));
+                      const commonNames = state.members
+                        .filter((m) => slice.every((x) => x.names.includes(m.name)))
+                        .map((m) => m.name);
+                      pIndices.forEach((idx) => usedSegIdx.add(idx));
+                      const votes = {};
+                      state.members.forEach((m) => {
+                        votes[m.id] = "미응답";
+                      });
+                      partialMatches.push({
+                        id: `${dateStr}_${pStart}_${pEnd}_part`,
+                        date: dateStr,
+                        dayKo: dayKo,
+                        startMin: pStart,
+                        endMin: pEnd,
+                        votes: votes,
+                        status: "후보",
+                        isFallback: true,
+                        possibleMembersCount: commonNames.length || minCnt,
+                        matchedNames: commonNames.length > 0 ? commonNames : slice[0].names
+                      });
+                    }
                   }
-                  pStart = null;
+                  if (cur && !usedSegIdx.has(i) && cur.count >= target) {
+                    pIndices = [i];
+                  } else {
+                    pIndices = [];
+                  }
                 }
               }
             }
@@ -986,7 +1171,7 @@
 
         result.sort((a, b) => {
           if (a.date !== b.date) return a.date.localeCompare(b.date);
-          return a.startHour - b.startHour;
+          return a.startMin - b.startMin;
         });
 
         return result;
@@ -1075,7 +1260,7 @@
           const diffVotes = getYesCount(b) - getYesCount(a);
           if (diffVotes !== 0) return diffVotes;
           if (a.date !== b.date) return a.date.localeCompare(b.date);
-          return a.startHour - b.startHour;
+          return a.startMin - b.startMin;
         });
 
         // 판단 규칙 5: 가용 시간 후보가 10개를 초과하면 0표 시간대는 3번 화면 순위표에서 숨김
@@ -1177,7 +1362,7 @@
         state.screen = 2;
         saveState();
         render();
-        const label = `${formatShortDate(winner.date)} ${formatHour(winner.startHour)}~${formatHour(winner.endHour)}`;
+        const label = `${formatShortDate(winner.date)} ${formatMin(winner.startMin)}~${formatMin(winner.endMin)}`;
         showToast(`🎲 랜덤 추첨 결과, ${label} 일정이 확정되었습니다!`);
       }
 
@@ -1259,13 +1444,7 @@
 
       // ================= 화면 1: 일정 입력 =================
       function renderScreen1(container) {
-        const hourOptsStart = HOURS.map(
-          (h) => `<option value="${h}" ${h === 9 ? "selected" : ""}>${formatHour(h)}</option>`
-        ).join("");
-        const hourOptsEnd = Array.from({ length: 24 }, (_, i) => i + 1)
-          .map((h) => `<option value="${h}" ${h === 10 ? "selected" : ""}>${formatHour(h)}</option>`)
-          .join("");
-        const dayOpts = DAY_ORDER.map((d) => `<option value="${d}">${d}</option>`).join("");
+        const dayOpts = DAY_ORDER.map((d) => `<option value="${d}">${d}요일</option>`).join("");
 
         const membersHtml = state.members
           .map((m, idx) => {
@@ -1273,7 +1452,7 @@
               .map(
                 (a, aIdx) => `
                 <span class="unavail-chip">
-                  ${a.day} ${formatHour(a.start)}~${formatHour(a.end)}
+                  ${a.day} ${formatMin(a.startMin)}~${formatMin(a.endMin)}
                   <button type="button" class="chip-del" data-action="del-avail" data-midx="${idx}" data-aidx="${aIdx}" aria-label="삭제">×</button>
                 </span>`
               )
@@ -1292,12 +1471,24 @@
                 <div class="unavail-list">
                   ${chips || '<span style="font-size:12px; color:#9ca3af;">등록된 가능한 시간 없음</span>'}
                 </div>
-                <div class="add-unavail-row">
-                  <select id="day_${idx}">${dayOpts}</select>
-                  <select id="start_${idx}" data-action="change-start" data-midx="${idx}">${hourOptsStart}</select>
-                  <span class="tilde-sep">~</span>
-                  <select id="end_${idx}">${hourOptsEnd}</select>
-                  <button type="button" class="add-time-btn" data-action="add-avail" data-midx="${idx}">+추가</button>
+                <div class="add-time-box">
+                  <div class="add-time-inputs">
+                    <div class="time-pair-box">
+                      <input type="text" class="time-part" id="startH_${idx}" value="14" inputmode="numeric" maxlength="2" autocomplete="off" data-time-role="hour" data-bound="start" data-midx="${idx}" aria-label="시작 시" />
+                      <span class="time-colon">:</span>
+                      <input type="text" class="time-part" id="startM_${idx}" value="00" inputmode="numeric" maxlength="2" autocomplete="off" data-time-role="min" data-bound="start" data-midx="${idx}" aria-label="시작 분" />
+                    </div>
+                    <span class="tilde-sep">~</span>
+                    <div class="time-pair-box">
+                      <input type="text" class="time-part" id="endH_${idx}" value="15" inputmode="numeric" maxlength="2" autocomplete="off" data-time-role="hour" data-bound="end" data-midx="${idx}" aria-label="종료 시" />
+                      <span class="time-colon">:</span>
+                      <input type="text" class="time-part" id="endM_${idx}" value="00" inputmode="numeric" maxlength="2" autocomplete="off" data-time-role="min" data-bound="end" data-midx="${idx}" aria-label="종료 분" />
+                    </div>
+                  </div>
+                  <div class="add-time-actions">
+                    <select id="day_${idx}">${dayOpts}</select>
+                    <button type="button" class="add-time-btn" data-action="add-avail" data-midx="${idx}">+ 가능한 시간 추가</button>
+                  </div>
                 </div>
               </div>
             `;
@@ -1425,13 +1616,83 @@
           }
         });
 
-        container.querySelectorAll('[data-action="change-start"]').forEach((sel) => {
-          sel.addEventListener("change", () => {
-            const midx = Number(sel.dataset.midx);
-            const startVal = Number(sel.value);
-            const endSel = document.getElementById(`end_${midx}`);
-            if (endSel && Number(endSel.value) <= startVal) {
-              endSel.value = String(Math.min(24, startVal + 1));
+        function readTimePairMin(prefix, midx, isEnd, startMinVal) {
+          const hEl = document.getElementById(`${prefix}H_${midx}`);
+          const mEl = document.getElementById(`${prefix}M_${midx}`);
+          if (!hEl || !mEl) return null;
+          const hStr = hEl.value.trim();
+          const mStr = mEl.value.trim() === "" ? "00" : mEl.value.trim();
+          if (hStr === "") return null;
+          const h = Number(hStr);
+          const m = Number(mStr);
+          if (Number.isNaN(h) || Number.isNaN(m) || h < 0 || h > 24 || m < 0 || m > 59) return null;
+          if (h === 24 && m > 0) return null;
+          const mins = h * 60 + m;
+          if (isEnd && mins === 0 && typeof startMinVal === "number" && startMinVal > 0) {
+            return 1440;
+          }
+          return mins;
+        }
+
+        container.querySelectorAll(".time-part").forEach((inp) => {
+          inp.addEventListener("focus", () => {
+            inp.select();
+          });
+
+          inp.addEventListener("input", () => {
+            inp.value = inp.value.replace(/\D/g, "").slice(0, 2);
+            const role = inp.dataset.timeRole;
+            const bound = inp.dataset.bound;
+            const midx = Number(inp.dataset.midx);
+            if (role === "hour" && inp.value.length === 2) {
+              const minEl = document.getElementById(`${bound}M_${midx}`);
+              if (minEl) {
+                minEl.focus();
+                minEl.select();
+              }
+            }
+          });
+
+          inp.addEventListener("keydown", (e) => {
+            if (e.key === "Backspace" && inp.dataset.timeRole === "min" && inp.value === "") {
+              const bound = inp.dataset.bound;
+              const midx = Number(inp.dataset.midx);
+              const hourEl = document.getElementById(`${bound}H_${midx}`);
+              if (hourEl) hourEl.focus();
+            }
+          });
+
+          inp.addEventListener("blur", () => {
+            const role = inp.dataset.timeRole;
+            const bound = inp.dataset.bound;
+            const midx = Number(inp.dataset.midx);
+            const num = inp.value === "" ? 0 : Number(inp.value);
+            if (role === "hour") {
+              const clampedH = Math.max(0, Math.min(24, Number.isNaN(num) ? 0 : num));
+              inp.value = String(clampedH).padStart(2, "0");
+              if (clampedH === 24) {
+                const minEl = document.getElementById(`${bound}M_${midx}`);
+                if (minEl) minEl.value = "00";
+              }
+            } else {
+              const hourEl = document.getElementById(`${bound}H_${midx}`);
+              const curH = hourEl ? Number(hourEl.value) : 0;
+              const clampedM = curH === 24 ? 0 : Math.max(0, Math.min(59, Number.isNaN(num) ? 0 : num));
+              inp.value = String(clampedM).padStart(2, "0");
+            }
+
+            if (bound === "start") {
+              const startMin = readTimePairMin("start", midx, false);
+              const endMin = readTimePairMin("end", midx, true, startMin);
+              if (startMin !== null && (endMin === null || endMin <= startMin)) {
+                const suggested = Math.min(1440, startMin + 60);
+                const endHEl = document.getElementById(`endH_${midx}`);
+                const endMEl = document.getElementById(`endM_${midx}`);
+                if (endHEl && endMEl) {
+                  endHEl.value = String(Math.floor(suggested / 60)).padStart(2, "0");
+                  endMEl.value = String(suggested % 60).padStart(2, "0");
+                }
+              }
             }
           });
         });
@@ -1473,26 +1734,30 @@
           btn.addEventListener("click", () => {
             const midx = Number(btn.dataset.midx);
             const day = document.getElementById(`day_${midx}`).value;
-            const start = Number(document.getElementById(`start_${midx}`).value);
-            const end = Number(document.getElementById(`end_${midx}`).value);
-            if (end <= start) {
-              alert("종료 시각은 시작 시각보다 뒤여야 합니다.");
+            const startMin = readTimePairMin("start", midx, false);
+            const endMin = readTimePairMin("end", midx, true, startMin);
+            if (startMin === null || endMin === null) {
+              alert("시간은 14:00, 15:30 같은 24시간 형식으로 입력해 주세요.");
+              return;
+            }
+            if (endMin <= startMin) {
+              alert("종료 시각은 시작 시각보다 뒤여야 합니다. (예: 14:00 ~ 15:00, 자정은 24:00)");
               return;
             }
             // 같은 요일의 겹치거나 이어지는 가능한 시간 자동 병합
             const list = state.members[midx].available;
-            let newStart = start;
-            let newEnd = end;
+            let newStart = startMin;
+            let newEnd = endMin;
             const remaining = [];
             list.forEach((item) => {
-              if (item.day === day && !(newEnd < item.start || newStart > item.end)) {
-                newStart = Math.min(newStart, item.start);
-                newEnd = Math.max(newEnd, item.end);
+              if (item.day === day && !(newEnd < item.startMin || newStart > item.endMin)) {
+                newStart = Math.min(newStart, item.startMin);
+                newEnd = Math.max(newEnd, item.endMin);
               } else {
                 remaining.push(item);
               }
             });
-            remaining.push({ day, start: newStart, end: newEnd });
+            remaining.push({ day, startMin: newStart, endMin: newEnd });
             state.members[midx].available = remaining;
             invalidateDraftSlots();
             saveState();
@@ -1594,7 +1859,7 @@
               <span style="font-size:12px; color:#d95700;">${getYesCount(confirmed)}/${state.members.length}명 득표</span>
             </div>
             <div style="font-size:16px; font-weight:800; margin-bottom:8px;">
-              ${formatShortDate(confirmed.date)} ${formatHour(confirmed.startHour)}~${formatHour(confirmed.endHour)}
+              ${formatShortDate(confirmed.date)} ${formatMin(confirmed.startMin)}~${formatMin(confirmed.endMin)}
             </div>
             <div class="btn-row">
               <button type="button" class="secondary-btn" style="padding:10px; font-size:13px;" id="btnCopyConfirmedCal">카톡 안내 복사</button>
@@ -1726,7 +1991,7 @@
                     data-action="toggle-vote"
                     data-slot-id="${s.id}">
                     <div class="slot-top">
-                      <span class="slot-time">${formatHour(s.startHour)}~${formatHour(s.endHour)} <small style="font-weight:700; opacity:0.8;">(${s.endHour - s.startHour}시간)</small></span>
+                      <span class="slot-time">${formatMin(s.startMin)}~${formatMin(s.endMin)} <small style="font-weight:700; opacity:0.8;">(${formatDurationKo(s.endMin - s.startMin)})</small></span>
                       <div>${badges}</div>
                     </div>
                     <div class="slot-meta">
@@ -1800,7 +2065,7 @@
         if (copyConfirmedCalBtn && confirmed) {
           copyConfirmedCalBtn.addEventListener("click", () => {
             const names = getYesNames(confirmed);
-            const msg = `팀플 회의 일정이 확정되었습니다!\n📅 일시: ${formatShortDate(confirmed.date)} ${formatHour(confirmed.startHour)}~${formatHour(confirmed.endHour)}\n👥 가능(${names.length}/${state.members.length}명): ${names.join(", ") || "없음"}`;
+            const msg = `팀플 회의 일정이 확정되었습니다!\n📅 일시: ${formatShortDate(confirmed.date)} ${formatMin(confirmed.startMin)}~${formatMin(confirmed.endMin)}\n👥 가능(${names.length}/${state.members.length}명): ${names.join(", ") || "없음"}`;
             copyShareText(msg);
           });
         }
@@ -1835,7 +2100,7 @@
               }
               return;
             }
-            const label = `${formatShortDate(summary.topSlot.date)} ${formatHour(summary.topSlot.startHour)}~${formatHour(summary.topSlot.endHour)}`;
+            const label = `${formatShortDate(summary.topSlot.date)} ${formatMin(summary.topSlot.startMin)}~${formatMin(summary.topSlot.endMin)}`;
             if (!summary.allVoted) {
               const unvotedNames = summary.unvotedMembers.map((m) => m.name).join(", ");
               if (
@@ -1974,7 +2239,7 @@
         const autoConfirmBannerHtml = autoConfirmedByTopVote
           ? `
           <div class="alert-box alert-confirmed">
-            🏆 전원 투표 결과 단독 최다 득표로 <strong>${formatShortDate(top1All.date)} ${formatHour(top1All.startHour)}~${formatHour(top1All.endHour)}</strong> 일정이 자동 확정되었습니다!
+            🏆 전원 투표 결과 단독 최다 득표로 <strong>${formatShortDate(top1All.date)} ${formatMin(top1All.startMin)}~${formatMin(top1All.endMin)}</strong> 일정이 자동 확정되었습니다!
           </div>`
           : "";
 
@@ -2021,7 +2286,7 @@
             return `
               <div class="rank-card ${isFull ? "top-full" : ""}">
                 <div class="rank-header">
-                  <span class="rank-title">${idx + 1}순위: ${formatShortDate(s.date)} ${formatHour(s.startHour)}~${formatHour(s.endHour)}</span>
+                  <span class="rank-title">${idx + 1}순위: ${formatShortDate(s.date)} ${formatMin(s.startMin)}~${formatMin(s.endMin)}</span>
                   <div>
                     ${isFull ? '<span class="badge badge-orange">전원 가능(1순위)</span>' : ""}
                     ${s.isFallback ? '<span class="badge badge-warn">차선책 후보</span>' : ""}
@@ -2113,7 +2378,7 @@
             state.rebalanceInfo = {
               mode: "low-votes",
               cancelledSlotId: null,
-              cancelledLabel: top1 ? `${formatShortDate(top1.date)} ${formatHour(top1.startHour)}~${formatHour(top1.endHour)}` : "1순위 후보",
+              cancelledLabel: top1 ? `${formatShortDate(top1.date)} ${formatMin(top1.startMin)}~${formatMin(top1.endMin)}` : "1순위 후보",
               absentMemberName: ""
             };
             state.screen = 4;
@@ -2125,9 +2390,9 @@
         document.getElementById("btnCopyStatusShare").addEventListener("click", () => {
           if (confirmed) {
             const names = getYesNames(confirmed);
-            copyShareText(`팀플 회의 일정이 확정되었습니다!\n📅 일시: ${formatShortDate(confirmed.date)} ${formatHour(confirmed.startHour)}~${formatHour(confirmed.endHour)}\n👥 가능(${names.length}/${total}명): ${names.join(", ") || "없음"}`);
+            copyShareText(`팀플 회의 일정이 확정되었습니다!\n📅 일시: ${formatShortDate(confirmed.date)} ${formatMin(confirmed.startMin)}~${formatMin(confirmed.endMin)}\n👥 가능(${names.length}/${total}명): ${names.join(", ") || "없음"}`);
           } else {
-            const topText = top1 ? `${formatShortDate(top1.date)} ${formatHour(top1.startHour)}~${formatHour(top1.endHour)} (${top1Votes}/${total}명)` : "아직 없음";
+            const topText = top1 ? `${formatShortDate(top1.date)} ${formatMin(top1.startMin)}~${formatMin(top1.endMin)} (${top1Votes}/${total}명)` : "아직 없음";
             const unresp = part.unrespondedMembers.map((m) => m.name).join(", ") || "없음";
             copyShareText(`팀플 회의 시간 투표 현황입니다!\n🏆 현재 1순위: ${topText}\n🙋 미투표자: ${unresp}\n확인 후 투표 부탁드려요!`);
           }
@@ -2205,7 +2470,7 @@
                 }
               </h2>
               <div style="font-size:15px; font-weight:800; margin-bottom:4px;">
-                ${formatShortDate(cancelledSlot.date)} ${formatHour(cancelledSlot.startHour)}~${formatHour(cancelledSlot.endHour)}
+                ${formatShortDate(cancelledSlot.date)} ${formatMin(cancelledSlot.startMin)}~${formatMin(cancelledSlot.endMin)}
               </div>
               <p class="sub-desc" style="margin-bottom:10px;">
                 불참자('${esc(info.absentMemberName)}') 제외 후 가능: <strong>${existingYesCount}/${total}명</strong>
@@ -2237,7 +2502,7 @@
               recommended
                 ? `
                 <div style="font-size:17px; font-weight:800; margin-bottom:6px;">
-                  ${formatShortDate(recommended.date)} ${formatHour(recommended.startHour)}~${formatHour(recommended.endHour)}
+                  ${formatShortDate(recommended.date)} ${formatMin(recommended.startMin)}~${formatMin(recommended.endMin)}
                 </div>
                 <div style="font-size:13px; color:#4b5563; font-weight:700; margin-bottom:12px;">
                   현재 가능 표: ${recYesCount}/${total}명
@@ -2261,7 +2526,7 @@
                     .map(
                       (o, i) => `
                     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px; background:#f9fafb; border-radius:10px; font-size:13px; font-weight:700;">
-                      <span>대체 ${i + 2}: ${formatShortDate(o.date)} ${formatHour(o.startHour)}~${formatHour(o.endHour)} (${getYesCount(o)}/${total}명)</span>
+                      <span>대체 ${i + 2}: ${formatShortDate(o.date)} ${formatMin(o.startMin)}~${formatMin(o.endMin)} (${getYesCount(o)}/${total}명)</span>
                       <button type="button" class="small-btn" data-action="apply-alt-slot" data-slot-id="${o.id}">선택</button>
                     </div>`
                     )
@@ -2344,7 +2609,7 @@
             confirmed.status = "취소";
             state.rebalanceInfo = {
               cancelledSlotId: confirmed.id,
-              cancelledLabel: `${formatShortDate(confirmed.date)} ${formatHour(confirmed.startHour)}~${formatHour(confirmed.endHour)}`,
+              cancelledLabel: `${formatShortDate(confirmed.date)} ${formatMin(confirmed.startMin)}~${formatMin(confirmed.endMin)}`,
               absentMemberName: member ? member.name : "팀원"
             };
             modal.classList.add("hidden");
