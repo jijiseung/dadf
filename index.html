@@ -1643,21 +1643,40 @@
             const role = inp.dataset.timeRole;
             const bound = inp.dataset.bound;
             const midx = Number(inp.dataset.midx);
-            if (role === "hour" && inp.value.length === 2) {
-              const minEl = document.getElementById(`${bound}M_${midx}`);
-              if (minEl) {
-                minEl.focus();
-                minEl.select();
+            if (inp.value.length === 2) {
+              if (role === "hour") {
+                const minEl = document.getElementById(`${bound}M_${midx}`);
+                if (minEl) {
+                  minEl.focus();
+                  setTimeout(() => minEl.select(), 0);
+                }
+              } else if (role === "min" && bound === "start") {
+                const endHEl = document.getElementById(`endH_${midx}`);
+                if (endHEl) {
+                  endHEl.focus();
+                  setTimeout(() => endHEl.select(), 0);
+                }
               }
             }
           });
 
           inp.addEventListener("keydown", (e) => {
-            if (e.key === "Backspace" && inp.dataset.timeRole === "min" && inp.value === "") {
-              const bound = inp.dataset.bound;
-              const midx = Number(inp.dataset.midx);
-              const hourEl = document.getElementById(`${bound}H_${midx}`);
-              if (hourEl) hourEl.focus();
+            const role = inp.dataset.timeRole;
+            const bound = inp.dataset.bound;
+            const midx = Number(inp.dataset.midx);
+            if (e.key === "Backspace" && inp.value === "") {
+              if (role === "min") {
+                const hourEl = document.getElementById(`${bound}H_${midx}`);
+                if (hourEl) hourEl.focus();
+              } else if (role === "hour" && bound === "end") {
+                const startMEl = document.getElementById(`startM_${midx}`);
+                if (startMEl) startMEl.focus();
+              }
+            } else if (e.key === "Enter" && bound === "end" && role === "min") {
+              e.preventDefault();
+              inp.blur();
+              const addBtn = container.querySelector(`[data-action="add-avail"][data-midx="${midx}"]`);
+              if (addBtn) addBtn.click();
             }
           });
 
