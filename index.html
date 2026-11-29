@@ -223,6 +223,11 @@
       font-variant-numeric: tabular-nums;
     }
 
+    input[type="date"] {
+      padding: 11px 8px;
+      font-size: 13.5px;
+    }
+
     input:focus, select:focus {
       outline: none;
       background: #ffffff;
@@ -442,6 +447,12 @@
     .secondary-btn:active {
       background: #d8eaff;
       transform: scale(0.985);
+    }
+
+    .secondary-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
     }
 
     .danger-btn {
@@ -802,15 +813,19 @@
       bottom: 24px;
       left: 50%;
       transform: translateX(-50%);
+      width: max-content;
+      max-width: calc(100vw - 32px);
       background: rgba(25, 31, 40, 0.92);
       color: #ffffff;
-      padding: 12px 20px;
-      border-radius: 999px;
+      padding: 12px 18px;
+      border-radius: 16px;
       font-size: 13px;
       font-weight: 600;
+      line-height: 1.4;
+      text-align: center;
+      word-break: keep-all;
       z-index: 100;
       box-shadow: 0 8px 24px rgba(25, 31, 40, 0.22);
-      white-space: nowrap;
     }
   </style>
 </head>
@@ -1010,6 +1025,7 @@
           if (
             !parsed ||
             !Array.isArray(parsed.members) ||
+            parsed.members.length < 2 ||
             parsed.members.some((m) => !Array.isArray(m.available))
           ) {
             return createInitialState();
@@ -1027,14 +1043,18 @@
               };
             });
           });
-          if (Array.isArray(parsed.slots)) {
-            parsed.slots.forEach((s) => {
-              if (typeof s.startMin !== "number" || typeof s.endMin !== "number") {
-                s.startMin = Number(s.startHour) * 60;
-                s.endMin = Number(s.endHour) * 60;
-              }
-            });
+          if (!Array.isArray(parsed.slots)) {
+            parsed.slots = [];
           }
+          parsed.slots.forEach((s) => {
+            if (typeof s.startMin !== "number" || typeof s.endMin !== "number") {
+              s.startMin = Number(s.startHour) * 60;
+              s.endMin = Number(s.endHour) * 60;
+            }
+            if (!s.votes || typeof s.votes !== "object") {
+              s.votes = {};
+            }
+          });
           parsed.appToday = getRealTodayStr();
           if (!parsed.startDate || diffDays(parsed.appToday, parsed.startDate) < 0) {
             parsed.startDate = parsed.appToday;
@@ -1042,8 +1062,28 @@
           if (!parsed.endDate || diffDays(parsed.startDate, parsed.endDate) < 0) {
             parsed.endDate = addDaysStr(parsed.startDate, 7);
           }
+          const loadedDur = Number(parsed.minDuration);
+          if (!Number.isInteger(loadedDur) || loadedDur < 1 || loadedDur > 1440) {
+            parsed.minDuration = 60;
+          } else {
+            parsed.minDuration = loadedDur;
+          }
+          if (
+            typeof parsed.selectedVoterIndex !== "number" ||
+            parsed.selectedVoterIndex < 0 ||
+            parsed.selectedVoterIndex >= parsed.members.length
+          ) {
+            parsed.selectedVoterIndex = 0;
+          }
           if (!parsed.calendarFilter) parsed.calendarFilter = "all";
           if (typeof parsed.isRunoff !== "boolean") parsed.isRunoff = false;
+          if (![1, 2, 3, 4].includes(parsed.screen)) {
+            parsed.screen = 1;
+          } else if ((parsed.screen === 2 || parsed.screen === 3) && parsed.slots.length === 0) {
+            parsed.screen = 1;
+          } else if (parsed.screen === 4 && !parsed.rebalanceInfo) {
+            parsed.screen = parsed.slots.length > 0 ? 2 : 1;
+          }
           return parsed;
         } catch (e) {
           return createInitialState();
@@ -1053,7 +1093,11 @@
       let state = loadState();
 
       function saveState() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // 저장 공간 부족 또는 시크릿 모드에서도 앱 중단 방지
+        }
       }
 
       // 2번 칸: 초안 생성 알고리즘 (분 단위 정밀 교집합 탐색 + 판단 규칙 4)
@@ -1094,7 +1138,13 @@
             const matched = state.members.filter((m) =>
               (m.available || []).some((a) => a.day === dayKo && a.startMin <= s && a.endMin >= e)
             );
-            segs.push({ start: s, end: e, count: matched.length, names: matched.map((m) => m.name) });
+            segs.push({
+              start: s,
+              end: e,
+              count: matched.length,
+              ids: matched.map((m) => m.id),
+              names: matched.map((m) => m.name)
+            });
           }
 
           // 1차: 전원(100%)이 동시에 맞는 연속 구간 추출
@@ -1121,6 +1171,7 @@
                   status: "후보",
                   isFallback: false,
                   possibleMembersCount: totalMembers,
+                  matchedIds: state.members.map((m) => m.id),
                   matchedNames: state.members.map((m) => m.name)
                 });
               }
@@ -1134,28 +1185,36 @@
             }
           }
 
-          // 2차: 전원 맞는 시간이 없을 때를 대비해 2명 이상 겹치는 연속 구간 추출
+          // 2차: 전원 맞는 시간이 없을 때를 대비해 2명 이상 동일 인원이 연속으로 겹치는 구간 추출
           if (totalMembers >= 2) {
             const usedSegIdx = new Set();
             for (let target = totalMembers - 1; target >= 2; target--) {
               let pIndices = [];
+              let runCommonIds = [];
               for (let i = 0; i <= segs.length; i++) {
                 const cur = segs[i];
                 const prevEnd = pIndices.length > 0 ? segs[pIndices[pIndices.length - 1]].end : null;
-                const canExtend = cur && !usedSegIdx.has(i) && cur.count >= target && (prevEnd === null || cur.start === prevEnd);
+                let nextCommon = [];
+                if (cur && !usedSegIdx.has(i) && (prevEnd === null || cur.start === prevEnd)) {
+                  nextCommon =
+                    pIndices.length === 0
+                      ? cur.ids
+                      : runCommonIds.filter((id) => cur.ids.includes(id));
+                }
+                const canExtend = nextCommon.length >= target;
                 if (canExtend) {
                   pIndices.push(i);
+                  runCommonIds = nextCommon;
                 } else {
+                  let emitted = false;
                   if (pIndices.length > 0) {
                     const pStart = segs[pIndices[0]].start;
                     const pEnd = segs[pIndices[pIndices.length - 1]].end;
-                    if (pEnd - pStart >= minMinutes) {
-                      const slice = pIndices.map((idx) => segs[idx]);
-                      const minCnt = Math.min(...slice.map((x) => x.count));
-                      const commonNames = state.members
-                        .filter((m) => slice.every((x) => x.names.includes(m.name)))
-                        .map((m) => m.name);
+                    if (pEnd - pStart >= minMinutes && runCommonIds.length >= target) {
                       pIndices.forEach((idx) => usedSegIdx.add(idx));
+                      const commonNames = state.members
+                        .filter((m) => runCommonIds.includes(m.id))
+                        .map((m) => m.name);
                       const votes = {};
                       state.members.forEach((m) => {
                         votes[m.id] = "미응답";
@@ -1169,15 +1228,24 @@
                         votes: votes,
                         status: "후보",
                         isFallback: true,
-                        possibleMembersCount: commonNames.length || minCnt,
-                        matchedNames: commonNames.length > 0 ? commonNames : slice[0].names
+                        possibleMembersCount: runCommonIds.length,
+                        matchedIds: [...runCommonIds],
+                        matchedNames: commonNames
                       });
+                      emitted = true;
                     }
                   }
-                  if (cur && !usedSegIdx.has(i) && cur.count >= target) {
+                  if (!emitted && pIndices.length > 1) {
+                    // 시작 구간을 한 칸 뒤로 옮겨 이어지는 유효 교집합 누락 방지
+                    i = pIndices[0];
+                    pIndices = [];
+                    runCommonIds = [];
+                  } else if (cur && !usedSegIdx.has(i) && cur.ids.length >= target) {
                     pIndices = [i];
+                    runCommonIds = cur.ids;
                   } else {
                     pIndices = [];
+                    runCommonIds = [];
                   }
                 }
               }
@@ -1205,6 +1273,15 @@
         return state.members.filter((m) => slot.votes[m.id] === "가능").map((m) => m.name);
       }
 
+      function getSlotMatchedNames(slot) {
+        if (Array.isArray(slot.matchedIds) && slot.matchedIds.length > 0) {
+          return state.members
+            .filter((m) => slot.matchedIds.includes(m.id))
+            .map((m) => m.name);
+        }
+        return Array.isArray(slot.matchedNames) ? slot.matchedNames : [];
+      }
+
       // 초안 조건 변경 시 기존 슬롯 초기화 (데이터 불일치 방지)
       function invalidateDraftSlots() {
         state.noOverlapHint = null;
@@ -1219,10 +1296,15 @@
       // 2명 이상 겹치는 시간이 0개일 때 해결책 분석
       function analyzeNoOverlap() {
         let canShortenDuration = null;
-        if (Number(state.minDuration) > 60) {
-          const shorterSlots = generateDraftSlots(state.startDate, state.endDate, 60);
+        const curMin = Number(state.minDuration) || 60;
+        const shortenTargets = [];
+        if (curMin > 60) shortenTargets.push(60);
+        if (curMin > 30) shortenTargets.push(30);
+        for (const targetMin of shortenTargets) {
+          const shorterSlots = generateDraftSlots(state.startDate, state.endDate, targetMin);
           if (shorterSlots.length > 0) {
-            canShortenDuration = { minDuration: 60, count: shorterSlots.length };
+            canShortenDuration = { minDuration: targetMin, count: shorterSlots.length };
+            break;
           }
         }
 
@@ -1291,10 +1373,11 @@
         return sorted;
       }
 
-      // 팀원별 투표 참여율 계산 (1개 이상 슬롯에 '가능' 또는 '불가'로 응답한 팀원 비율)
+      // 팀원별 투표 참여율 계산 (활성 후보 중 1개 이상 슬롯에 '가능' 또는 '불가'로 응답한 팀원 비율)
       function getParticipationInfo() {
         const respondedIds = new Set();
-        state.slots.forEach((slot) => {
+        const activeSlots = state.slots.filter((s) => s.status !== "취소");
+        activeSlots.forEach((slot) => {
           state.members.forEach((m) => {
             if (slot.votes[m.id] === "가능" || slot.votes[m.id] === "불가") {
               respondedIds.add(m.id);
@@ -1564,7 +1647,7 @@
                   ${
                     state.noOverlapHint.canShortenDuration
                       ? `<button type="button" class="primary-btn" style="padding:11px; font-size:14px;" id="btnFixShortenDuration">
-                          최소 시간 60분으로 줄여서 찾기 (${state.noOverlapHint.canShortenDuration.count}개 발견)
+                          최소 시간 ${state.noOverlapHint.canShortenDuration.minDuration}분으로 줄여서 찾기 (${state.noOverlapHint.canShortenDuration.count}개 발견)
                         </button>`
                       : ""
                   }
@@ -1616,8 +1699,10 @@
         });
         document.getElementById("inputEndDate").addEventListener("change", (e) => {
           let nextEnd = e.target.value;
-          if (nextEnd && diffDays(state.startDate, nextEnd) < 0) {
-            alert("마감일은 시작일과 같거나 이후 날짜만 선택할 수 있습니다.");
+          if (!nextEnd || diffDays(state.startDate, nextEnd) < 0) {
+            if (nextEnd) {
+              alert("마감일은 시작일과 같거나 이후 날짜만 선택할 수 있습니다.");
+            }
             nextEnd = state.startDate;
             e.target.value = nextEnd;
           }
@@ -1628,7 +1713,7 @@
 
         document.getElementById("inputMinDuration").addEventListener("input", (e) => {
           const val = Number(e.target.value);
-          if (!Number.isNaN(val) && val > 0) {
+          if (Number.isInteger(val) && val >= 1 && val <= 1440) {
             state.minDuration = val;
             invalidateDraftSlots();
             saveState();
@@ -1692,7 +1777,7 @@
                 const startMEl = document.getElementById(`startM_${midx}`);
                 if (startMEl) startMEl.focus();
               }
-            } else if (e.key === "Enter" && bound === "end" && role === "min") {
+            } else if (e.key === "Enter" && bound === "end") {
               e.preventDefault();
               inp.blur();
               const addBtn = container.querySelector(`[data-action="add-avail"][data-midx="${midx}"]`);
@@ -1706,7 +1791,8 @@
             const midx = Number(inp.dataset.midx);
             const num = inp.value === "" ? 0 : Number(inp.value);
             if (role === "hour") {
-              const clampedH = Math.max(0, Math.min(24, Number.isNaN(num) ? 0 : num));
+              const maxH = bound === "start" ? 23 : 24;
+              const clampedH = Math.max(0, Math.min(maxH, Number.isNaN(num) ? 0 : num));
               inp.value = String(clampedH).padStart(2, "0");
               if (clampedH === 24) {
                 const minEl = document.getElementById(`${bound}M_${midx}`);
@@ -1823,8 +1909,8 @@
 
         document.getElementById("btnFindSlots").addEventListener("click", () => {
           const durationVal = Number(document.getElementById("inputMinDuration").value);
-          if (!durationVal || durationVal < 1) {
-            alert("최소 회의 시간은 1분 이상의 숫자로 입력해 주세요.");
+          if (!Number.isInteger(durationVal) || durationVal < 1 || durationVal > 1440) {
+            alert("최소 회의 시간은 1분~1440분(24시간) 사이의 정수로 입력해 주세요.");
             return;
           }
           state.minDuration = durationVal;
@@ -1838,6 +1924,10 @@
           }
           if (diffDays(state.startDate, state.endDate) < 0) {
             alert("마감일은 시작일보다 같거나 뒤여야 합니다.");
+            return;
+          }
+          if (diffDays(state.startDate, state.endDate) > 180) {
+            alert("프로젝트 기간은 최대 180일(약 6개월)까지 설정할 수 있습니다.");
             return;
           }
           const hasEmptyName = state.members.some((m) => !m.name.trim());
@@ -1907,7 +1997,7 @@
           : "";
 
         const voteGuideBanner =
-          !confirmed && activeSlots.length >= 2
+          !confirmed && activeSlots.length >= 1
             ? voteSummary.allVoted && voteSummary.tiedTopSlots.length > 1
               ? state.isRunoff
                 ? `
@@ -1936,7 +2026,11 @@
               </div>`
               : `
               <div class="alert-box" style="background:var(--primary-light); color:var(--primary-dark); border:1px solid var(--primary-border);">
-                🗳️ 겹치는 시간이 ${activeSlots.length}개입니다. 원하는 시간에 투표(중복 가능)한 뒤 일정을 확정하세요!
+                ${
+                  activeSlots.length === 1
+                    ? "🗳️ 겹치는 시간 후보가 1개입니다. 가능한 팀원이 투표한 뒤 일정을 확정하세요!"
+                    : `🗳️ 겹치는 시간이 ${activeSlots.length}개입니다. 원하는 시간에 투표(중복 가능)한 뒤 일정을 확정하세요!`
+                }
                 <div style="font-size:12px; font-weight:600; margin-top:4px; color:#4b5563;">
                   투표 참여: <strong>${voteSummary.votedMembers.length}/${voteSummary.total}명</strong>${
                     voteSummary.unvotedMembers.length > 0
@@ -2016,8 +2110,9 @@
                 }
 
                 const extraInfoParts = [];
-                if (s.isFallback && Array.isArray(s.matchedNames) && s.matchedNames.length > 0) {
-                  extraInfoParts.push(`겹침: ${esc(s.matchedNames.join(", "))}`);
+                const matchedNames = getSlotMatchedNames(s);
+                if (s.isFallback && matchedNames.length > 0) {
+                  extraInfoParts.push(`겹침: ${esc(matchedNames.join(", "))}`);
                 }
                 if (yesNames.length > 0) {
                   extraInfoParts.push(`투표: ${esc(yesNames.join(", "))}`);
@@ -2081,7 +2176,7 @@
           </section>
 
           ${
-            !confirmed && activeSlots.length >= 2
+            !confirmed && activeSlots.length >= 1
               ? `
               <div class="btn-row">
                 <button type="button" class="primary-btn" style="font-size:15px;" id="btnConfirmByVote">투표로 일정 확정</button>
@@ -2128,13 +2223,35 @@
             }
             if (summary.tiedTopSlots.length > 1) {
               if (state.isRunoff) {
-                alert(
-                  `결선 투표에서도 최다 득표(${summary.topVotes}표)가 ${summary.tiedTopSlots.length}개 동점입니다.\n상단의 [🎲 랜덤 추첨으로 확정] 버튼을 눌러 결정해 주세요.`
-                );
+                if (summary.allVoted) {
+                  alert(
+                    `결선 투표에서도 최다 득표(${summary.topVotes}표)가 ${summary.tiedTopSlots.length}개 동점입니다.\n상단의 [🎲 랜덤 추첨으로 확정] 버튼을 눌러 결정해 주세요.`
+                  );
+                } else {
+                  const unvotedNames = summary.unvotedMembers.map((m) => m.name).join(", ");
+                  if (
+                    confirm(
+                      `아직 미투표 팀원(${unvotedNames})이 있으며 결선 최다 득표(${summary.topVotes}표)가 ${summary.tiedTopSlots.length}개 동점입니다.\n남은 투표를 기다리지 않고 지금 바로 랜덤 추첨으로 확정할까요?`
+                    )
+                  ) {
+                    confirmRandomFromTied(summary.tiedTopSlots);
+                  }
+                }
               } else {
-                alert(
-                  `현재 최다 득표(${summary.topVotes}표)가 ${summary.tiedTopSlots.length}개 동점입니다.\n추가 투표하거나 결선 투표(1인 1표)를 진행해 주세요.`
-                );
+                if (summary.allVoted) {
+                  alert(
+                    `전원 투표 결과 최다 득표(${summary.topVotes}표)가 ${summary.tiedTopSlots.length}개 동점입니다.\n상단의 [동점 후보 결선 투표 (1인 1표)] 버튼을 눌러 결정해 주세요.`
+                  );
+                } else {
+                  const unvotedNames = summary.unvotedMembers.map((m) => m.name).join(", ");
+                  if (
+                    confirm(
+                      `아직 미투표 팀원(${unvotedNames})이 있으며 현재 최다 득표(${summary.topVotes}표)가 ${summary.tiedTopSlots.length}개 동점입니다.\n남은 투표를 기다리지 않고 지금 바로 1인 1표 결선 투표를 시작할까요?`
+                    )
+                  ) {
+                    startRunoffVote(summary.tiedTopSlots);
+                  }
+                }
               }
               return;
             }
@@ -2154,6 +2271,7 @@
             });
             summary.topSlot.status = "확정";
             state.isRunoff = false;
+            state.rebalanceInfo = null;
             saveState();
             render();
             showToast(`투표 결과(${summary.topVotes}/${summary.total}표)로 일정이 확정되었습니다!`);
@@ -2207,6 +2325,7 @@
             ) {
               afterSummary.topSlot.status = "확정";
               state.isRunoff = false;
+              state.rebalanceInfo = null;
               autoConfirmedRunoff = true;
             }
 
@@ -2264,8 +2383,8 @@
         const daysLeft = diffDays(state.appToday, state.endDate);
         const confirmed = getConfirmedSlot();
 
-        // 판단 규칙 3: 마감일 2일 전 이하인데 참여율 50% 미만이면 빨간색 경고 문구 + 미응답자 이름
-        const showUrgentWarning = daysLeft <= 2 && part.rate < 50;
+        // 판단 규칙 3: 미확정 상태에서 마감일 2일 전 이하인데 참여율 50% 미만이면 빨간색 경고 문구 + 미응답자 이름
+        const showUrgentWarning = !confirmed && daysLeft <= 2 && part.rate < 50;
 
         // 판단 규칙 6: 1표 이상 투표가 진행되었는데 확정 일정이 없고 1순위 후보가 과반수(50% 초과) 미만이면 재조율 안내
         const totalVotesCast = rankedVisible.reduce((sum, s) => sum + getYesCount(s), 0);
@@ -2445,6 +2564,7 @@
             const target = state.slots.find((s) => s.id === slotId);
             if (target) target.status = "확정";
             state.isRunoff = false;
+            state.rebalanceInfo = null;
             state.screen = 2;
             saveState();
             render();
@@ -2631,20 +2751,23 @@
         const listEl = document.getElementById("absentMemberList");
         listEl.innerHTML = state.members
           .map((m) => {
-            const wasYes = confirmed.votes[m.id] === "가능";
+            const voteState = confirmed.votes[m.id];
+            const wasYes = voteState === "가능";
+            const alreadyAbsent = voteState === "불가";
             return `
-            <button type="button" class="secondary-btn" style="padding:10px; font-size:14px;" data-absent-id="${m.id}">
-              ${esc(m.name)} 불참 ${wasYes ? "(참석 예정)" : ""}
+            <button type="button" class="secondary-btn" style="padding:10px; font-size:14px;" data-absent-id="${m.id}" ${alreadyAbsent ? "disabled" : ""}>
+              ${esc(m.name)} ${alreadyAbsent ? "(이미 불참)" : `불참 ${wasYes ? "(참석 예정)" : ""}`}
             </button>`;
           })
           .join("");
 
         listEl.querySelectorAll("[data-absent-id]").forEach((btn) => {
           btn.addEventListener("click", () => {
+            if (btn.disabled) return;
             const memberId = btn.dataset.absentId;
             const member = state.members.find((m) => m.id === memberId);
             confirmed.votes[memberId] = "불가";
-            confirmed.status = "취소";
+            confirmed.status = "후보";
             state.rebalanceInfo = {
               cancelledSlotId: confirmed.id,
               cancelledLabel: `${formatShortDate(confirmed.date)} ${formatMin(confirmed.startMin)}~${formatMin(confirmed.endMin)}`,
@@ -2663,6 +2786,12 @@
       // 상단 공통 버튼 이벤트
       document.getElementById("btnCloseAbsentModal").addEventListener("click", () => {
         document.getElementById("absentModal").classList.add("hidden");
+      });
+
+      document.getElementById("absentModal").addEventListener("click", (e) => {
+        if (e.target === e.currentTarget) {
+          e.currentTarget.classList.add("hidden");
+        }
       });
 
       document.querySelectorAll(".step-tab").forEach((btn) => {
