@@ -751,7 +751,7 @@
       const STORAGE_KEY = "timefit_app_state_v1";
       const DAYS_KO = ["일", "월", "화", "수", "목", "금", "토"];
       const DAY_ORDER = ["월", "화", "수", "목", "금", "토", "일"];
-      const HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
+      const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
       // 로컬 날짜 포맷 YYYY-MM-DD
       function getRealTodayStr() {
@@ -883,20 +883,22 @@
       }
 
       // 2번 칸: 초안 생성 알고리즘 (가능한 시간 기준 겹치는 시간대 탐색 + 판단 규칙 4)
-      function generateDraftSlots() {
-        const minMinutes = Math.max(1, Number(state.minDuration) || 60);
+      function generateDraftSlots(overrideStart, overrideEnd, overrideMinDuration) {
+        const useStart = overrideStart || state.startDate;
+        const useEnd = overrideEnd || state.endDate;
+        const minMinutes = Math.max(1, Number(overrideMinDuration ?? state.minDuration) || 60);
         const totalMembers = state.members.length;
-        const daysCount = diffDays(state.startDate, state.endDate);
+        const daysCount = diffDays(useStart, useEnd);
         if (daysCount < 0) return [];
 
         const fullMatches = [];
         const partialMatches = [];
 
         for (let offset = 0; offset <= daysCount; offset++) {
-          const dateStr = addDaysStr(state.startDate, offset);
+          const dateStr = addDaysStr(useStart, offset);
           const dayKo = getDayKo(dateStr);
 
-          // 09:00 ~ 21:00 각 1시간 슬롯별 가능한 팀원 목록 계산
+          // 00:00 ~ 23:00 각 1시간 슬롯별 가능한 팀원 목록 계산
           const hourInfo = HOURS.map((h) => {
             const matched = state.members.filter((m) =>
               (m.available || []).some(
@@ -913,7 +915,7 @@
             if (cur && cur.count === totalMembers) {
               if (runStart === null) runStart = cur.hour;
             } else if (runStart !== null) {
-              const endHour = cur ? cur.hour : 22;
+              const endHour = cur ? cur.hour : 24;
               if ((endHour - runStart) * 60 >= minMinutes) {
                 const votes = {};
                 state.members.forEach((m) => {
@@ -946,7 +948,7 @@
                 if (cur && !usedHours.has(cur.hour) && cur.count >= target) {
                   if (pStart === null) pStart = cur.hour;
                 } else if (pStart !== null) {
-                  const endHour = cur ? cur.hour : 22;
+                  const endHour = cur ? cur.hour : 24;
                   if ((endHour - pStart) * 60 >= minMinutes) {
                     const slice = hourInfo.filter((x) => x.hour >= pStart && x.hour < endHour);
                     const minCnt = Math.min(...slice.map((x) => x.count));
@@ -1001,11 +1003,68 @@
 
       // 초안 조건 변경 시 기존 슬롯 초기화 (데이터 불일치 방지)
       function invalidateDraftSlots() {
+        state.noOverlapHint = null;
         if (state.slots.length > 0 || state.rebalanceInfo || state.isRunoff) {
           state.slots = [];
           state.rebalanceInfo = null;
           state.isRunoff = false;
           updateChrome();
+        }
+      }
+
+      // 2명 이상 겹치는 시간이 0개일 때 해결책 분석
+      function analyzeNoOverlap() {
+        let canShortenDuration = null;
+        if (Number(state.minDuration) > 60) {
+          const shorterSlots = generateDraftSlots(state.startDate, state.endDate, 60);
+          if (shorterSlots.length > 0) {
+            canShortenDuration = { minDuration: 60, count: shorterSlots.length };
+          }
+        }
+
+        let canExtendPeriod = null;
+        const extendedEnd = addDaysStr(state.endDate, 7);
+        const extendedSlots = generateDraftSlots(state.startDate, extendedEnd, state.minDuration);
+        if (extendedSlots.length > 0) {
+          canExtendPeriod = { endDate: extendedEnd, count: extendedSlots.length };
+        }
+
+        return {
+          canShortenDuration,
+          canExtendPeriod
+        };
+      }
+
+      // 초안 슬롯 확정 및 2번 화면 이동 공통 처리
+      function applyDraftAndGoToScreen2() {
+        state.slots = generateDraftSlots();
+        state.rebalanceInfo = null;
+        state.isRunoff = false;
+        state.selectedVoterIndex = 0;
+        if (state.slots.length === 0) {
+          state.noOverlapHint = analyzeNoOverlap();
+          saveState();
+          render();
+          const helperCard = document.getElementById("noOverlapCard");
+          if (helperCard) {
+            helperCard.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+          return;
+        }
+        state.noOverlapHint = null;
+        let autoConfirmed = false;
+        if (state.slots.length === 1 && !state.slots[0].isFallback) {
+          state.slots[0].status = "확정";
+          state.members.forEach((m) => {
+            state.slots[0].votes[m.id] = "가능";
+          });
+          autoConfirmed = true;
+        }
+        state.screen = 2;
+        saveState();
+        render();
+        if (autoConfirmed) {
+          showToast("전원 가능한 시간이 1개여서 자동으로 확정되었습니다!");
         }
       }
 
@@ -1200,9 +1259,11 @@
 
       // ================= 화면 1: 일정 입력 =================
       function renderScreen1(container) {
-        const hourOptsStart = HOURS.map((h) => `<option value="${h}">${formatHour(h)}</option>`).join("");
-        const hourOptsEnd = [10,11,12,13,14,15,16,17,18,19,20,21,22]
-          .map((h) => `<option value="${h}">${formatHour(h)}</option>`)
+        const hourOptsStart = HOURS.map(
+          (h) => `<option value="${h}" ${h === 9 ? "selected" : ""}>${formatHour(h)}</option>`
+        ).join("");
+        const hourOptsEnd = Array.from({ length: 24 }, (_, i) => i + 1)
+          .map((h) => `<option value="${h}" ${h === 10 ? "selected" : ""}>${formatHour(h)}</option>`)
           .join("");
         const dayOpts = DAY_ORDER.map((d) => `<option value="${d}">${d}</option>`).join("");
 
@@ -1262,7 +1323,7 @@
             <div class="field-group" style="margin-bottom:0;">
               <label class="field-label" for="inputMinDuration">최소 회의 시간 (1분 단위 직접 입력)</label>
               <div class="duration-input-row">
-                <input type="number" id="inputMinDuration" min="1" max="780" step="1" value="${state.minDuration}" placeholder="예: 60" />
+                <input type="number" id="inputMinDuration" min="1" max="1440" step="1" value="${state.minDuration}" placeholder="예: 60" />
                 <span class="duration-unit">분</span>
               </div>
             </div>
@@ -1277,6 +1338,40 @@
           </section>
 
           <button type="button" class="primary-btn" id="btnFindSlots">가용 시간 찾기</button>
+
+          ${
+            state.noOverlapHint
+              ? `
+              <section class="card" id="noOverlapCard" style="border:2px solid #fca5a5; background:#fef2f2;">
+                <h2 class="card-title" style="color:var(--danger); margin-bottom:6px;">
+                  <span>🔍 겹치는 시간이 0개입니다</span>
+                  <span class="badge badge-red">해결 도우미</span>
+                </h2>
+                <p class="sub-desc" style="color:#7f1d1d; margin:0 0 10px;">
+                  현재 기준(${formatShortDate(state.startDate)}~${formatShortDate(state.endDate)}, 최소 ${state.minDuration}분)으로 2명 이상 겹치는 시간이 없습니다.
+                </p>
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                  ${
+                    state.noOverlapHint.canShortenDuration
+                      ? `<button type="button" class="primary-btn" style="padding:11px; font-size:14px;" id="btnFixShortenDuration">
+                          최소 시간 60분으로 줄여서 찾기 (${state.noOverlapHint.canShortenDuration.count}개 발견)
+                        </button>`
+                      : ""
+                  }
+                  ${
+                    state.noOverlapHint.canExtendPeriod
+                      ? `<button type="button" class="primary-btn" style="padding:11px; font-size:14px;" id="btnFixExtendPeriod">
+                          마감일 ${formatShortDate(state.noOverlapHint.canExtendPeriod.endDate)}로 늘려서 찾기 (${state.noOverlapHint.canExtendPeriod.count}개 발견)
+                        </button>`
+                      : ""
+                  }
+                  <button type="button" class="secondary-btn" style="padding:11px; font-size:14px;" id="btnCopyAsyncNotice">
+                    비동기 회의(자료 취합) 전환 안내 복사
+                  </button>
+                </div>
+              </section>`
+              : ""
+          }
         `;
 
         // 이벤트 바인딩
@@ -1336,7 +1431,7 @@
             const startVal = Number(sel.value);
             const endSel = document.getElementById(`end_${midx}`);
             if (endSel && Number(endSel.value) <= startVal) {
-              endSel.value = String(Math.min(22, startVal + 1));
+              endSel.value = String(Math.min(24, startVal + 1));
             }
           });
         });
@@ -1455,42 +1550,32 @@
             alert(`'${noAvailMember.name}'님의 가능한 시간이 아직 없습니다.\n요일·시간을 고른 뒤 [+추가] 버튼을 꼭 눌러 주세요.`);
             return;
           }
-          state.slots = generateDraftSlots();
-          state.rebalanceInfo = null;
-          state.isRunoff = false;
-          state.selectedVoterIndex = 0;
-          if (state.slots.length === 0) {
-            const memberSummary = state.members
-              .map(
-                (m) =>
-                  `- ${m.name}: ${m.available.map((a) => `${a.day} ${formatHour(a.start)}~${formatHour(a.end)}`).join(", ") || "없음"}`
-              )
-              .join("\n");
-            alert(
-              `조건에 맞는 공통 가용 시간대(2명 이상 겹침)가 없습니다.\n\n` +
-                `[현재 설정]\n` +
-                `• 기간: ${state.startDate} ~ ${state.endDate}\n` +
-                `• 최소 회의 시간: ${state.minDuration}분\n` +
-                `${memberSummary}\n\n` +
-                `기간 안에 겹치는 요일이 있는지, 최소 회의 시간(${state.minDuration}분) 이상 겹치는 시간이 있는지 확인해 주세요.`
-            );
-            return;
-          }
-          let autoConfirmed = false;
-          if (state.slots.length === 1 && !state.slots[0].isFallback) {
-            state.slots[0].status = "확정";
-            state.members.forEach((m) => {
-              state.slots[0].votes[m.id] = "가능";
-            });
-            autoConfirmed = true;
-          }
-          state.screen = 2;
-          saveState();
-          render();
-          if (autoConfirmed) {
-            showToast("전원 가능한 시간이 1개여서 자동으로 확정되었습니다!");
-          }
+          applyDraftAndGoToScreen2();
         });
+
+        const fixShortenBtn = document.getElementById("btnFixShortenDuration");
+        if (fixShortenBtn && state.noOverlapHint && state.noOverlapHint.canShortenDuration) {
+          fixShortenBtn.addEventListener("click", () => {
+            state.minDuration = state.noOverlapHint.canShortenDuration.minDuration;
+            applyDraftAndGoToScreen2();
+          });
+        }
+
+        const fixExtendBtn = document.getElementById("btnFixExtendPeriod");
+        if (fixExtendBtn && state.noOverlapHint && state.noOverlapHint.canExtendPeriod) {
+          fixExtendBtn.addEventListener("click", () => {
+            state.endDate = state.noOverlapHint.canExtendPeriod.endDate;
+            applyDraftAndGoToScreen2();
+          });
+        }
+
+        const copyAsyncBtn = document.getElementById("btnCopyAsyncNotice");
+        if (copyAsyncBtn) {
+          copyAsyncBtn.addEventListener("click", () => {
+            const msg = `현재 입력된 시간 중 서로 겹치는 시간이 없어, 실시간 회의 대신 비동기 회의(자료 취합)로 전환합니다!\n📅 취합 마감: ${formatShortDate(state.endDate)}까지\n📝 방법: 각자 맡은 내용과 의견을 카톡방이나 공유 문서에 올려 주세요!`;
+            copyShareText(msg);
+          });
+        }
       }
 
       // ================= 화면 2: 가용 시간 캘린더 =================
