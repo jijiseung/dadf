@@ -862,6 +862,12 @@
             return createInitialState();
           }
           parsed.appToday = getRealTodayStr();
+          if (!parsed.startDate || diffDays(parsed.appToday, parsed.startDate) < 0) {
+            parsed.startDate = parsed.appToday;
+          }
+          if (!parsed.endDate || diffDays(parsed.startDate, parsed.endDate) < 0) {
+            parsed.endDate = addDaysStr(parsed.startDate, 7);
+          }
           if (!parsed.calendarFilter) parsed.calendarFilter = "all";
           if (typeof parsed.isRunoff !== "boolean") parsed.isRunoff = false;
           return parsed;
@@ -1246,11 +1252,11 @@
             <div class="field-grid">
               <div class="field-group">
                 <label class="field-label" for="inputStartDate">시작일</label>
-                <input type="date" id="inputStartDate" value="${state.startDate}" />
+                <input type="date" id="inputStartDate" min="${state.appToday}" value="${state.startDate}" />
               </div>
               <div class="field-group">
                 <label class="field-label" for="inputEndDate">마감일</label>
-                <input type="date" id="inputEndDate" value="${state.endDate}" />
+                <input type="date" id="inputEndDate" min="${state.startDate >= state.appToday ? state.startDate : state.appToday}" value="${state.endDate}" />
               </div>
             </div>
             <div class="field-group" style="margin-bottom:0;">
@@ -1287,12 +1293,30 @@
         });
 
         document.getElementById("inputStartDate").addEventListener("change", (e) => {
-          state.startDate = e.target.value;
+          let nextStart = e.target.value;
+          if (!nextStart || diffDays(state.appToday, nextStart) < 0) {
+            alert("시작일은 오늘 날짜부터 이후 날짜만 선택할 수 있습니다.");
+            nextStart = state.appToday;
+            e.target.value = nextStart;
+          }
+          state.startDate = nextStart;
+          const endInput = document.getElementById("inputEndDate");
+          if (endInput) endInput.min = nextStart;
+          if (state.endDate && diffDays(state.startDate, state.endDate) < 0) {
+            state.endDate = state.startDate;
+            if (endInput) endInput.value = state.endDate;
+          }
           invalidateDraftSlots();
           saveState();
         });
         document.getElementById("inputEndDate").addEventListener("change", (e) => {
-          state.endDate = e.target.value;
+          let nextEnd = e.target.value;
+          if (nextEnd && diffDays(state.startDate, nextEnd) < 0) {
+            alert("마감일은 시작일과 같거나 이후 날짜만 선택할 수 있습니다.");
+            nextEnd = state.startDate;
+            e.target.value = nextEnd;
+          }
+          state.endDate = nextEnd;
           invalidateDraftSlots();
           saveState();
         });
@@ -1408,6 +1432,10 @@
           state.minDuration = durationVal;
           if (!state.startDate || !state.endDate) {
             alert("시작일과 마감일을 모두 입력해 주세요.");
+            return;
+          }
+          if (diffDays(state.appToday, state.startDate) < 0) {
+            alert("시작일은 오늘 날짜부터 이후 날짜만 선택할 수 있습니다.");
             return;
           }
           if (diffDays(state.startDate, state.endDate) < 0) {
