@@ -1495,18 +1495,19 @@
         }, 2200);
       }
 
-      function copyShareText(text) {
+      function copyShareText(text, successMsg) {
+        const toastMsg = successMsg || "카톡 안내 문구를 복사했습니다!";
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(text).then(
-            () => showToast("카톡 안내 문구를 복사했습니다!"),
-            () => fallbackCopy(text)
+            () => showToast(toastMsg),
+            () => fallbackCopy(text, toastMsg)
           );
         } else {
-          fallbackCopy(text);
+          fallbackCopy(text, toastMsg);
         }
       }
 
-      function fallbackCopy(text) {
+      function fallbackCopy(text, successMsg) {
         const ta = document.createElement("textarea");
         ta.value = text;
         ta.style.position = "fixed";
@@ -1516,7 +1517,7 @@
         ta.select();
         try {
           document.execCommand("copy");
-          showToast("카톡 안내 문구를 복사했습니다!");
+          showToast(successMsg || "카톡 안내 문구를 복사했습니다!");
         } catch (e) {
           alert("복사에 실패했습니다. 아래 문구를 직접 복사해 주세요:\n\n" + text);
         }
@@ -2277,7 +2278,10 @@
           ${tieBannerHtml}
           ${warningHtml}
           ${majorityHtml}
-          <button type="button" class="primary-btn" id="btnCopyStatusShare">💬 카톡 안내 복사</button>
+          <div class="btn-row" style="gap:8px;">
+            <button type="button" class="${confirmed ? "secondary-btn" : "primary-btn"}" style="padding:14px 8px; font-size:13.5px; white-space:nowrap;" id="btnCopyNudgeShare">투표 독려 안내 복사</button>
+            <button type="button" class="${confirmed ? "primary-btn" : "secondary-btn"}" style="padding:14px 8px; font-size:13.5px; white-space:nowrap;" id="btnCopyScheduleShare">일정 안내 복사</button>
+          </div>
 
           <section class="card">
             <h2 class="card-title">최다 득표 회의 시간 Top 3</h2>
@@ -2324,14 +2328,33 @@
           });
         }
 
-        document.getElementById("btnCopyStatusShare").addEventListener("click", () => {
-          if (confirmed) {
-            const names = getYesNames(confirmed);
-            copyShareText(`팀플 회의 일정이 확정되었습니다!\n📅 일시: ${formatShortDate(confirmed.date)} ${formatMin(confirmed.startMin)}~${formatMin(confirmed.endMin)}\n👥 가능(${names.length}/${total}명): ${names.join(", ") || "없음"}`);
+        document.getElementById("btnCopyNudgeShare").addEventListener("click", () => {
+          const lines = [];
+          if (part.unrespondedMembers.length > 0) {
+            const unresp = part.unrespondedMembers.map((m) => m.name).join(", ");
+            lines.push("아직 팀플 회의 시간 투표를 안 하신 분이 있어요!");
+            lines.push(`🙋 미투표자: ${unresp}`);
           } else {
-            const topText = top1 ? `${formatShortDate(top1.date)} ${formatMin(top1.startMin)}~${formatMin(top1.endMin)} (${top1Votes}/${total}명)` : "아직 없음";
-            const unresp = part.unrespondedMembers.map((m) => m.name).join(", ") || "없음";
-            copyShareText(`팀플 회의 시간 투표 현황입니다!\n🏆 현재 1순위: ${topText}\n🙋 미투표자: ${unresp}\n확인 후 투표 부탁드려요!`);
+            lines.push("팀플 회의 시간 투표 부탁드려요!");
+          }
+          lines.push(`📅 마감일: ${formatShortDate(state.endDate)}`);
+          lines.push("잠시 시간 내서 빠른 투표 참여 부탁드립니다 🙏");
+          copyShareText(lines.join("\n"), "투표 독려 안내 문구를 복사했습니다!");
+        });
+
+        document.getElementById("btnCopyScheduleShare").addEventListener("click", () => {
+          if (confirmed) {
+            copyShareText(
+              `팀플 회의 일정이 확정되었습니다!\n📅 일시: ${formatShortDate(confirmed.date)} ${formatMin(confirmed.startMin)}~${formatMin(confirmed.endMin)}`,
+              "일정 안내 문구를 복사했습니다!"
+            );
+          } else if (top1 && top1Votes > 0) {
+            copyShareText(
+              `팀플 회의 예정 일정 안내입니다!\n📅 일시: ${formatShortDate(top1.date)} ${formatMin(top1.startMin)}~${formatMin(top1.endMin)}`,
+              "일정 안내 문구를 복사했습니다!"
+            );
+          } else {
+            showToast("아직 투표된 일정이 없습니다!");
           }
         });
 
