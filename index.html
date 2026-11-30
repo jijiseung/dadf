@@ -2093,63 +2093,7 @@
             </h2>
             ${calendarHtml || '<p class="sub-desc">표시할 가능한 시간 후보가 없습니다.</p>'}
           </section>
-
-          ${
-            !confirmed && activeSlots.length >= 1
-              ? `
-              <div class="btn-row">
-                <button type="button" class="primary-btn" style="font-size:15px;" id="btnConfirmByVote">투표로 일정 확정</button>
-                <button type="button" class="secondary-btn" style="font-size:15px;" id="btnGoStatus">투표 현황</button>
-              </div>`
-              : `<button type="button" class="primary-btn" id="btnGoStatus">투표 현황 보기</button>`
-          }
         `;
-
-        const confirmByVoteBtn = document.getElementById("btnConfirmByVote");
-        if (confirmByVoteBtn) {
-          confirmByVoteBtn.addEventListener("click", () => {
-            const summary = getVoteSummary();
-            if (summary.topVotes === 0) {
-              alert("아직 투표한 팀원이 없습니다. 팀원을 선택해 원하는 시간에 먼저 투표해 주세요.");
-              return;
-            }
-            if (summary.tiedTopSlots.length > 1) {
-              if (summary.allVoted) {
-                confirmRandomFromTied(summary.tiedTopSlots);
-              } else {
-                const unvotedNames = summary.unvotedMembers.map((m) => m.name).join(", ");
-                if (
-                  confirm(
-                    `아직 미투표 팀원(${unvotedNames})이 있으며 현재 최다 득표(${summary.topVotes}표)가 ${summary.tiedTopSlots.length}개 동점입니다.\n동점 시간 중 랜덤으로 바로 확정할까요?`
-                  )
-                ) {
-                  confirmRandomFromTied(summary.tiedTopSlots);
-                }
-              }
-              return;
-            }
-            const label = `${formatShortDate(summary.topSlot.date)} ${formatMin(summary.topSlot.startMin)}~${formatMin(summary.topSlot.endMin)}`;
-            if (!summary.allVoted) {
-              const unvotedNames = summary.unvotedMembers.map((m) => m.name).join(", ");
-              if (
-                !confirm(
-                  `아직 미투표 팀원(${unvotedNames})이 있습니다.\n현재 최다 득표(${label}, ${summary.topVotes}/${summary.total}표)로 일정을 확정할까요?`
-                )
-              ) {
-                return;
-              }
-            }
-            state.slots.forEach((s) => {
-              if (s.status === "확정") s.status = "후보";
-            });
-            summary.topSlot.status = "확정";
-            state.isRunoff = false;
-            state.rebalanceInfo = null;
-            saveState();
-            render();
-            showToast(`투표 결과(${summary.topVotes}/${summary.total}표)로 일정이 확정되었습니다!`);
-          });
-        }
 
         container.querySelectorAll('[data-action="select-voter"]').forEach((btn) => {
           btn.addEventListener("click", () => {
@@ -2186,12 +2130,6 @@
             saveState();
             render();
           });
-        });
-
-        document.getElementById("btnGoStatus").addEventListener("click", () => {
-          state.screen = 3;
-          saveState();
-          render();
         });
       }
 
