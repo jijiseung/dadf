@@ -1979,19 +1979,6 @@
         }
         skipAutoRandomOnce = false;
 
-        const confirmedBanner = confirmed
-          ? `
-          <div class="alert-box alert-confirmed">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-              <span class="badge badge-orange">확정 일정</span>
-              <span style="font-size:12px; color:var(--primary-dark);">${getYesCount(confirmed)}/${state.members.length}명 득표</span>
-            </div>
-            <div style="font-size:16px; font-weight:800;">
-              ${formatShortDate(confirmed.date)} ${formatMin(confirmed.startMin)}~${formatMin(confirmed.endMin)}
-            </div>
-          </div>`
-          : "";
-
         const fallbackBanner = hasFallbackOnly
           ? `
           <div class="alert-box" style="background:var(--warn-bg); color:var(--warn-text); border:1px solid #fcd34d;">
@@ -2093,7 +2080,6 @@
           .join("");
 
         container.innerHTML = `
-          ${confirmedBanner}
           ${fallbackBanner}
           <section class="card">
             <h2 class="card-title">투표할 팀원 선택 (중복 투표 가능)</h2>
