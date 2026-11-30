@@ -1075,9 +1075,7 @@
           ) {
             parsed.selectedVoterIndex = 0;
           }
-          if (parsed.calendarFilter !== "all" && parsed.calendarFilter !== "mine") {
-            parsed.calendarFilter = "all";
-          }
+          parsed.calendarFilter = "all";
           parsed.isRunoff = false;
           if (![1, 2, 3, 4].includes(parsed.screen)) {
             parsed.screen = 1;
@@ -2012,17 +2010,9 @@
           })
           .join("");
 
-        // 필터 적용
-        const filteredSlots = activeSlots.filter((s) => {
-          if (state.calendarFilter === "mine") {
-            return s.votes[currentVoter.id] === "가능";
-          }
-          return true;
-        });
-
         // 날짜별 그룹화
         const byDate = {};
-        filteredSlots.forEach((s) => {
+        activeSlots.forEach((s) => {
           if (!byDate[s.date]) byDate[s.date] = [];
           byDate[s.date].push(s);
         });
@@ -2113,13 +2103,9 @@
           <section class="card">
             <h2 class="card-title">
               <span>가능한 시간 캘린더</span>
-              <span class="badge badge-light">표시 ${filteredSlots.length}개 / 총 ${activeSlots.length}개</span>
+              <span class="badge badge-light">총 ${activeSlots.length}개</span>
             </h2>
-            <div class="filter-row">
-              <button type="button" class="filter-btn ${state.calendarFilter === "all" ? "active" : ""}" data-action="set-filter" data-filter="all">전체 보기</button>
-              <button type="button" class="filter-btn ${state.calendarFilter === "mine" ? "active" : ""}" data-action="set-filter" data-filter="mine">내가 투표한 칸</button>
-            </div>
-            ${calendarHtml || '<p class="sub-desc">선택한 필터 조건에 맞는 시간 후보가 없습니다.</p>'}
+            ${calendarHtml || '<p class="sub-desc">표시할 가능한 시간 후보가 없습니다.</p>'}
           </section>
 
           ${
@@ -2132,14 +2118,6 @@
               : `<button type="button" class="primary-btn" id="btnGoStatus">투표 현황 보기</button>`
           }
         `;
-
-        container.querySelectorAll('[data-action="set-filter"]').forEach((btn) => {
-          btn.addEventListener("click", () => {
-            state.calendarFilter = btn.dataset.filter;
-            saveState();
-            render();
-          });
-        });
 
         const confirmByVoteBtn = document.getElementById("btnConfirmByVote");
         if (confirmByVoteBtn) {
