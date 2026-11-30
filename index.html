@@ -845,7 +845,7 @@
     <!-- 4단계 화면 이동 탭 -->
     <nav class="step-nav" aria-label="화면 이동">
       <button type="button" class="step-tab active" data-screen="1">1. 일정 입력</button>
-      <button type="button" class="step-tab" data-screen="2" id="tabScreen2">2. 캘린더</button>
+      <button type="button" class="step-tab" data-screen="2" id="tabScreen2">2. 투표</button>
       <button type="button" class="step-tab" data-screen="3" id="tabScreen3">3. 투표 현황</button>
       <button type="button" class="step-tab" data-screen="4" id="tabScreen4">4. 재조율</button>
     </nav>
@@ -1950,7 +1950,7 @@
         }
       }
 
-      // ================= 화면 2: 가능한 시간 캘린더 =================
+      // ================= 화면 2: 투표 =================
       function renderScreen2(container) {
         const currentVoter = state.members[state.selectedVoterIndex] || state.members[0];
         let confirmed = getConfirmedSlot();
@@ -2102,7 +2102,7 @@
 
           <section class="card">
             <h2 class="card-title">
-              <span>가능한 시간 캘린더</span>
+              <span>가능한 시간 투표</span>
               <span class="badge badge-light">총 ${activeSlots.length}개</span>
             </h2>
             ${calendarHtml || '<p class="sub-desc">표시할 가능한 시간 후보가 없습니다.</p>'}
@@ -2440,7 +2440,7 @@
             <section class="card">
               <h2 class="card-title">재조율</h2>
               <p class="sub-desc">일정 변동 없음</p>
-              <button type="button" class="primary-btn" id="btnGoCalEmpty">캘린더로 이동</button>
+              <button type="button" class="primary-btn" id="btnGoCalEmpty">투표로 이동</button>
             </section>
           `;
           document.getElementById("btnGoCalEmpty").addEventListener("click", () => {
@@ -2543,7 +2543,7 @@
             });
             cancelledSlot.status = "확정";
             state.rebalanceInfo = null;
-            state.screen = 2;
+            state.screen = 3;
             saveState();
             render();
             showToast("기존 일정으로 그대로 확정했습니다.");
@@ -2558,7 +2558,7 @@
             });
             recommended.status = "확정";
             state.rebalanceInfo = null;
-            state.screen = 2;
+            state.screen = 3;
             saveState();
             render();
           });
@@ -2573,7 +2573,7 @@
             });
             target.status = "확정";
             state.rebalanceInfo = null;
-            state.screen = 2;
+            state.screen = 3;
             saveState();
             render();
           });
