@@ -785,7 +785,7 @@
 
     .filter-row {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 6px;
       margin-bottom: 14px;
     }
@@ -1075,8 +1075,10 @@
           ) {
             parsed.selectedVoterIndex = 0;
           }
-          if (!parsed.calendarFilter) parsed.calendarFilter = "all";
-          if (typeof parsed.isRunoff !== "boolean") parsed.isRunoff = false;
+          if (parsed.calendarFilter !== "all" && parsed.calendarFilter !== "mine") {
+            parsed.calendarFilter = "all";
+          }
+          parsed.isRunoff = false;
           if (![1, 2, 3, 4].includes(parsed.screen)) {
             parsed.screen = 1;
           } else if ((parsed.screen === 2 || parsed.screen === 3) && parsed.slots.length === 0) {
@@ -1091,6 +1093,7 @@
       }
 
       let state = loadState();
+      let skipAutoRandomOnce = false;
 
       function saveState() {
         try {
@@ -1354,12 +1357,14 @@
         }
       }
 
-      // 순위 계산 (투표 수 내림차순 → 날짜·시작시간 오름차순)
+      // 순위 계산 (투표 수 내림차순 → 동점 시 확정 일정 우선 → 날짜·시작시간 오름차순)
       function getRankedSlots(includeZeroWhenMany) {
         const active = state.slots.filter((s) => s.status !== "취소");
         const sorted = [...active].sort((a, b) => {
           const diffVotes = getYesCount(b) - getYesCount(a);
           if (diffVotes !== 0) return diffVotes;
+          const diffConfirmed = (b.status === "확정" ? 1 : 0) - (a.status === "확정" ? 1 : 0);
+          if (diffConfirmed !== 0) return diffConfirmed;
           if (a.date !== b.date) return a.date.localeCompare(b.date);
           return a.startMin - b.startMin;
         });
@@ -1427,31 +1432,7 @@
         };
       }
 
-      // 동점 후보끼리 1인 1표 결선 투표 시작 (1회)
-      function startRunoffVote(tiedSlots) {
-        if (!tiedSlots || tiedSlots.length < 2) return;
-        const tiedIds = new Set(tiedSlots.map((s) => s.id));
-        state.slots.forEach((s) => {
-          if (tiedIds.has(s.id)) {
-            s.status = "후보";
-            state.members.forEach((m) => {
-              s.votes[m.id] = "미응답";
-            });
-          } else {
-            s.status = "취소";
-          }
-        });
-        state.isRunoff = true;
-        state.rebalanceInfo = null;
-        state.selectedVoterIndex = 0;
-        state.calendarFilter = "all";
-        state.screen = 2;
-        saveState();
-        render();
-        showToast("동점 후보끼리 1인 1표 결선 투표를 시작합니다!");
-      }
-
-      // 결선에서도 동점일 때 랜덤 추첨으로 최종 확정
+      // 최다 득표 동점 시 랜덤 추첨으로 최종 확정
       function confirmRandomFromTied(tiedSlots) {
         if (!tiedSlots || tiedSlots.length === 0) return;
         const winner = tiedSlots[Math.floor(Math.random() * tiedSlots.length)];
@@ -1465,7 +1446,7 @@
         saveState();
         render();
         const label = `${formatShortDate(winner.date)} ${formatMin(winner.startMin)}~${formatMin(winner.endMin)}`;
-        showToast(`🎲 랜덤 추첨 결과, ${label} 일정이 확정되었습니다!`);
+        showToast(`🎲 동점 랜덤 추첨으로 ${label} 일정이 자동 확정되었습니다!`);
       }
 
       // 상단 공통 UI 업데이트
@@ -1974,10 +1955,31 @@
       // ================= 화면 2: 가능한 시간 캘린더 =================
       function renderScreen2(container) {
         const currentVoter = state.members[state.selectedVoterIndex] || state.members[0];
-        const confirmed = getConfirmedSlot();
+        let confirmed = getConfirmedSlot();
         const activeSlots = state.slots.filter((s) => s.status !== "취소");
         const hasFallbackOnly = activeSlots.length > 0 && activeSlots.every((s) => s.isFallback);
         const voteSummary = getVoteSummary();
+
+        // 전원 투표 완료 & 최다 득표 동점 시 별도 버튼·팝업 없이 즉시 랜덤 자동 확정
+        if (
+          !confirmed &&
+          !state.rebalanceInfo &&
+          !skipAutoRandomOnce &&
+          voteSummary.allVoted &&
+          voteSummary.topVotes > 0 &&
+          voteSummary.tiedTopSlots.length > 1
+        ) {
+          const winner =
+            voteSummary.tiedTopSlots[Math.floor(Math.random() * voteSummary.tiedTopSlots.length)];
+          winner.status = "확정";
+          state.isRunoff = false;
+          state.rebalanceInfo = null;
+          confirmed = winner;
+          saveState();
+          const label = `${formatShortDate(winner.date)} ${formatMin(winner.startMin)}~${formatMin(winner.endMin)}`;
+          showToast(`🎲 동점 랜덤 추첨으로 ${label} 일정이 자동 확정되었습니다!`);
+        }
+        skipAutoRandomOnce = false;
 
         const confirmedBanner = confirmed
           ? `
@@ -1991,37 +1993,6 @@
             </div>
           </div>`
           : "";
-
-        const voteGuideBanner =
-          !confirmed && activeSlots.length >= 1
-            ? voteSummary.allVoted && voteSummary.tiedTopSlots.length > 1
-              ? state.isRunoff
-                ? `
-                <div class="alert-box" style="background:var(--warn-bg); color:var(--warn-text); border:1px solid #fcd34d;">
-                  🎲 결선 투표에서도 최다 득표(${voteSummary.topVotes}표)가 ${voteSummary.tiedTopSlots.length}개 동점입니다!<br/>
-                  <span style="font-size:12px; font-weight:600; display:block; margin:4px 0 8px;">무한 반복을 막기 위해 랜덤 추첨으로 바로 확정할 수 있습니다.</span>
-                  <button type="button" class="primary-btn" style="padding:10px; font-size:13px;" id="btnRandomConfirmFromCal">🎲 랜덤 추첨으로 확정</button>
-                </div>`
-                : `
-                <div class="alert-box" style="background:var(--warn-bg); color:var(--warn-text); border:1px solid #fcd34d;">
-                  ⚖️ 전원 투표 완료! 최다 득표(${voteSummary.topVotes}표)가 ${voteSummary.tiedTopSlots.length}개 동점입니다.<br/>
-                  <span style="font-size:12px; font-weight:600; display:block; margin:4px 0 8px;">동점 후보끼리 1인 1표 결선 투표로 최종 결정하세요.</span>
-                  <button type="button" class="primary-btn" style="padding:10px; font-size:13px;" id="btnRunoffFromCal">동점 후보 결선 투표 (1인 1표)</button>
-                </div>`
-              : state.isRunoff
-              ? `
-              <div class="alert-box" style="background:var(--primary-light); color:var(--primary-dark); border:1.5px solid var(--primary);">
-                🔥 결선 투표 진행 중 (1인 1표)! 동점 후보 중 가장 원하는 1개에만 투표하세요.
-                <div style="font-size:12px; font-weight:600; margin-top:4px; color:#4b5563;">
-                  투표 완료: <strong>${voteSummary.votedMembers.length}/${voteSummary.total}명</strong>${
-                    voteSummary.unvotedMembers.length > 0
-                      ? ` · 미투표: ${voteSummary.unvotedMembers.map((m) => esc(m.name)).join(", ")}`
-                      : ""
-                  }
-                </div>
-              </div>`
-              : ""
-            : "";
 
         const fallbackBanner = hasFallbackOnly
           ? `
@@ -2043,10 +2014,6 @@
 
         // 필터 적용
         const filteredSlots = activeSlots.filter((s) => {
-          if (state.calendarFilter === "week") {
-            const diff = diffDays(state.appToday, s.date);
-            return diff >= 0 && diff <= 6;
-          }
           if (state.calendarFilter === "mine") {
             return s.votes[currentVoter.id] === "가능";
           }
@@ -2137,10 +2104,9 @@
 
         container.innerHTML = `
           ${confirmedBanner}
-          ${voteGuideBanner}
           ${fallbackBanner}
           <section class="card">
-            <h2 class="card-title">${state.isRunoff ? "투표할 팀원 선택 (결선 · 1인 1표)" : "투표할 팀원 선택 (중복 투표 가능)"}</h2>
+            <h2 class="card-title">투표할 팀원 선택 (중복 투표 가능)</h2>
             <div class="voter-grid">${voterButtons}</div>
           </section>
 
@@ -2151,7 +2117,6 @@
             </h2>
             <div class="filter-row">
               <button type="button" class="filter-btn ${state.calendarFilter === "all" ? "active" : ""}" data-action="set-filter" data-filter="all">전체 보기</button>
-              <button type="button" class="filter-btn ${state.calendarFilter === "week" ? "active" : ""}" data-action="set-filter" data-filter="week">이번 주만</button>
               <button type="button" class="filter-btn ${state.calendarFilter === "mine" ? "active" : ""}" data-action="set-filter" data-filter="mine">내가 투표한 칸</button>
             </div>
             ${calendarHtml || '<p class="sub-desc">선택한 필터 조건에 맞는 시간 후보가 없습니다.</p>'}
@@ -2176,16 +2141,6 @@
           });
         });
 
-        const runoffCalBtn = document.getElementById("btnRunoffFromCal");
-        if (runoffCalBtn) {
-          runoffCalBtn.addEventListener("click", () => startRunoffVote(voteSummary.tiedTopSlots));
-        }
-
-        const randomCalBtn = document.getElementById("btnRandomConfirmFromCal");
-        if (randomCalBtn) {
-          randomCalBtn.addEventListener("click", () => confirmRandomFromTied(voteSummary.tiedTopSlots));
-        }
-
         const confirmByVoteBtn = document.getElementById("btnConfirmByVote");
         if (confirmByVoteBtn) {
           confirmByVoteBtn.addEventListener("click", () => {
@@ -2195,35 +2150,16 @@
               return;
             }
             if (summary.tiedTopSlots.length > 1) {
-              if (state.isRunoff) {
-                if (summary.allVoted) {
-                  alert(
-                    `결선 투표에서도 최다 득표(${summary.topVotes}표)가 ${summary.tiedTopSlots.length}개 동점입니다.\n상단의 [🎲 랜덤 추첨으로 확정] 버튼을 눌러 결정해 주세요.`
-                  );
-                } else {
-                  const unvotedNames = summary.unvotedMembers.map((m) => m.name).join(", ");
-                  if (
-                    confirm(
-                      `아직 미투표 팀원(${unvotedNames})이 있으며 결선 최다 득표(${summary.topVotes}표)가 ${summary.tiedTopSlots.length}개 동점입니다.\n남은 투표를 기다리지 않고 지금 바로 랜덤 추첨으로 확정할까요?`
-                    )
-                  ) {
-                    confirmRandomFromTied(summary.tiedTopSlots);
-                  }
-                }
+              if (summary.allVoted) {
+                confirmRandomFromTied(summary.tiedTopSlots);
               } else {
-                if (summary.allVoted) {
-                  alert(
-                    `전원 투표 결과 최다 득표(${summary.topVotes}표)가 ${summary.tiedTopSlots.length}개 동점입니다.\n상단의 [동점 후보 결선 투표 (1인 1표)] 버튼을 눌러 결정해 주세요.`
-                  );
-                } else {
-                  const unvotedNames = summary.unvotedMembers.map((m) => m.name).join(", ");
-                  if (
-                    confirm(
-                      `아직 미투표 팀원(${unvotedNames})이 있으며 현재 최다 득표(${summary.topVotes}표)가 ${summary.tiedTopSlots.length}개 동점입니다.\n남은 투표를 기다리지 않고 지금 바로 1인 1표 결선 투표를 시작할까요?`
-                    )
-                  ) {
-                    startRunoffVote(summary.tiedTopSlots);
-                  }
+                const unvotedNames = summary.unvotedMembers.map((m) => m.name).join(", ");
+                if (
+                  confirm(
+                    `아직 미투표 팀원(${unvotedNames})이 있으며 현재 최다 득표(${summary.topVotes}표)가 ${summary.tiedTopSlots.length}개 동점입니다.\n동점 시간 중 랜덤으로 바로 확정할까요?`
+                  )
+                ) {
+                  confirmRandomFromTied(summary.tiedTopSlots);
                 }
               }
               return;
@@ -2275,40 +2211,16 @@
 
             const voterId = currentVoter.id;
             const wasVotedHere = slot.votes[voterId] === "가능";
-            if (wasVotedHere) {
-              slot.votes[voterId] = "미응답";
-            } else {
-              // 결선 투표일 때만 1인 1표 적용 (1차 투표는 중복 투표 가능)
-              if (state.isRunoff) {
-                activeSlots.forEach((s) => {
-                  if (s.votes[voterId] === "가능") s.votes[voterId] = "미응답";
-                });
-              }
-              slot.votes[voterId] = "가능";
-            }
-
-            // 결선 투표(1인 1표)에서 전원 투표 완료 & 단독 1위 시 즉시 자동 확정
-            let autoConfirmedRunoff = false;
-            const afterSummary = getVoteSummary();
-            if (
-              state.isRunoff &&
-              afterSummary.allVoted &&
-              afterSummary.tiedTopSlots.length === 1 &&
-              !getConfirmedSlot()
-            ) {
-              afterSummary.topSlot.status = "확정";
-              state.isRunoff = false;
+            slot.votes[voterId] = wasVotedHere ? "미응답" : "가능";
+            if (!wasVotedHere) {
               state.rebalanceInfo = null;
-              autoConfirmedRunoff = true;
+              skipAutoRandomOnce = false;
+            } else {
+              skipAutoRandomOnce = true;
             }
 
             saveState();
             render();
-            if (autoConfirmedRunoff) {
-              showToast(
-                `결선 투표 완료! 최다 득표(${afterSummary.topVotes}/${afterSummary.total}표)로 일정이 확정되었습니다!`
-              );
-            }
           });
         });
 
@@ -2329,18 +2241,30 @@
         const tiedTopCount = voteSummary.tiedTopSlots.length;
 
         let autoConfirmedByTopVote = false;
+        let autoConfirmedSlot = null;
+        let autoConfirmedByRandom = false;
         if (
           !getConfirmedSlot() &&
           !state.rebalanceInfo &&
           voteSummary.allVoted &&
           top1All &&
-          top1AllVotes > 0 &&
-          tiedTopCount === 1
+          top1AllVotes > 0
         ) {
-          top1All.status = "확정";
-          state.isRunoff = false;
-          saveState();
-          autoConfirmedByTopVote = true;
+          if (tiedTopCount === 1) {
+            top1All.status = "확정";
+            autoConfirmedSlot = top1All;
+            state.isRunoff = false;
+            saveState();
+            autoConfirmedByTopVote = true;
+          } else if (tiedTopCount > 1) {
+            const winner = voteSummary.tiedTopSlots[Math.floor(Math.random() * tiedTopCount)];
+            winner.status = "확정";
+            autoConfirmedSlot = winner;
+            state.isRunoff = false;
+            saveState();
+            autoConfirmedByTopVote = true;
+            autoConfirmedByRandom = true;
+          }
         }
 
         const rankedVisible = getRankedSlots(false);
@@ -2361,26 +2285,23 @@
         const showTieBanner = !confirmed && tiedTopCount > 1;
         const showMajorityWarning = !confirmed && !showTieBanner && totalVotesCast > 0 && top1Votes <= total / 2;
 
-        const autoConfirmBannerHtml = autoConfirmedByTopVote
+        const autoConfirmBannerHtml = autoConfirmedByTopVote && autoConfirmedSlot
           ? `
           <div class="alert-box alert-confirmed">
-            🏆 전원 투표 결과 단독 최다 득표로 <strong>${formatShortDate(top1All.date)} ${formatMin(top1All.startMin)}~${formatMin(top1All.endMin)}</strong> 일정이 자동 확정되었습니다!
+            ${
+              autoConfirmedByRandom
+                ? `🎲 전원 투표 동점 결과, 랜덤 추첨으로 <strong>${formatShortDate(autoConfirmedSlot.date)} ${formatMin(autoConfirmedSlot.startMin)}~${formatMin(autoConfirmedSlot.endMin)}</strong> 일정이 자동 확정되었습니다!`
+                : `🏆 전원 투표 결과 단독 최다 득표로 <strong>${formatShortDate(autoConfirmedSlot.date)} ${formatMin(autoConfirmedSlot.startMin)}~${formatMin(autoConfirmedSlot.endMin)}</strong> 일정이 자동 확정되었습니다!`
+            }
           </div>`
           : "";
 
         const tieBannerHtml = showTieBanner
-          ? state.isRunoff
-            ? `
+          ? `
             <div class="alert-box" style="background:var(--warn-bg); color:var(--warn-text); border:1px solid #fcd34d;">
-              🎲 결선 투표에서도 최다 득표(${top1AllVotes}표)가 ${tiedTopCount}개 동점입니다!<br/>
-              <span style="font-weight:600; display:block; margin:4px 0 8px;">랜덤 추첨으로 최종 일정을 바로 확정하세요.</span>
-              <button type="button" class="primary-btn" style="padding:10px; font-size:13px;" id="btnRandomConfirmFromStatus">🎲 랜덤 추첨으로 확정</button>
-            </div>`
-            : `
-            <div class="alert-box" style="background:var(--warn-bg); color:var(--warn-text); border:1px solid #fcd34d;">
-              ⚖️ 최다 득표(${top1AllVotes}표)가 ${tiedTopCount}개 동점입니다!<br/>
-              <span style="font-weight:600; display:block; margin:4px 0 8px;">동점 후보끼리 1인 1표 결선 투표로 결정해 보세요.</span>
-              <button type="button" class="primary-btn" style="padding:10px; font-size:13px;" id="btnRunoffFromStatus">동점 후보 결선 투표 (1인 1표)</button>
+              🎲 최다 득표(${top1AllVotes}표)가 ${tiedTopCount}개 동점입니다!<br/>
+              <span style="font-weight:600; display:block; margin:4px 0 8px;">동점 시간 중 랜덤으로 1개를 바로 확정하세요.</span>
+              <button type="button" class="primary-btn" style="padding:10px; font-size:13px;" id="btnRandomConfirmFromStatus">🎲 랜덤으로 일정 확정</button>
             </div>`
           : "";
 
@@ -2483,11 +2404,6 @@
             <div class="member-status-list">${memberStatusHtml}</div>
           </section>
         `;
-
-        const runoffStatusBtn = document.getElementById("btnRunoffFromStatus");
-        if (runoffStatusBtn) {
-          runoffStatusBtn.addEventListener("click", () => startRunoffVote(voteSummary.tiedTopSlots));
-        }
 
         const randomStatusBtn = document.getElementById("btnRandomConfirmFromStatus");
         if (randomStatusBtn) {
