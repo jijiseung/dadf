@@ -2020,21 +2020,7 @@
                   }
                 </div>
               </div>`
-              : `
-              <div class="alert-box" style="background:var(--primary-light); color:var(--primary-dark); border:1px solid var(--primary-border);">
-                ${
-                  activeSlots.length === 1
-                    ? "🗳️ 겹치는 시간 후보가 1개입니다. 가능한 팀원이 투표한 뒤 일정을 확정하세요!"
-                    : `🗳️ 겹치는 시간이 ${activeSlots.length}개입니다. 원하는 시간에 투표(중복 가능)한 뒤 일정을 확정하세요!`
-                }
-                <div style="font-size:12px; font-weight:600; margin-top:4px; color:#4b5563;">
-                  투표 참여: <strong>${voteSummary.votedMembers.length}/${voteSummary.total}명</strong>${
-                    voteSummary.unvotedMembers.length > 0
-                      ? ` · 미투표: ${voteSummary.unvotedMembers.map((m) => esc(m.name)).join(", ")}`
-                      : " · 전원 참여 완료!"
-                  }
-                </div>
-              </div>`
+              : ""
             : "";
 
         const fallbackBanner = hasFallbackOnly
