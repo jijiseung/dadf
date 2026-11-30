@@ -2321,13 +2321,10 @@
                   득표: ${yesCount}/${total}명 (${pct}%) · ${yesCount > 0 ? esc(getYesNames(s).join(", ")) : "투표 없음"}
                 </div>
                 <div class="btn-row">
-                  <button type="button" class="${idx === 0 ? "primary-btn" : "secondary-btn"}" style="padding:10px; font-size:14px;" data-action="confirm-slot" data-slot-id="${s.id}">
-                    ${isConfirmed ? "일정 확정됨" : "이 시간으로 확정"}
-                  </button>
                   ${
                     isConfirmed
                       ? `<button type="button" class="danger-btn" style="padding:10px; font-size:14px;" data-action="open-absent">일정 변동(불참)</button>`
-                      : ""
+                      : `<button type="button" class="${idx === 0 ? "primary-btn" : "secondary-btn"}" style="padding:10px; font-size:14px;" data-action="confirm-slot" data-slot-id="${s.id}">이 시간으로 확정</button>`
                   }
                 </div>
               </div>
